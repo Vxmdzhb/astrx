@@ -141,6 +141,8 @@ check('submitting again replaces the pair instead of repeating it',
     === '/en/admin-comments/flagged/0');
 check('a form submission\'s settling GET is not redirected',
     $intake->apply(request(), here('x', []), null, '/en/x?_prg=abc&edit=1') === null);
+check('an Xdebug trigger keeps the request as it is (Xdebug reads the query string)',
+    $intake->apply(request(), here('x', []), null, '/en/x?XDEBUG_TRIGGER=1&edit=1') === null);
 check('a POST is not redirected',
     $intake->apply(request([], RequestMethod::Post), here('x', []), null, '/en/x?edit=1') === null);
 check('a positional page is not redirected',
