@@ -7,9 +7,8 @@ require_once dirname(__DIR__) . '/src/autoload.php';
 /**
  * AstrX CLI installer — `php tools/install.php`
  *
- * A zero-dependency, command-line counterpart to public/setup.php. It performs
- * the same install operations, but runs OUTSIDE the web docroot so it never
- * exposes an install surface to the network:
+ * The installer: zero-dependency and command-line. It runs OUTSIDE the web
+ * docroot, so it never exposes an install surface to the network:
  *
  *   1. Write resources/config/PDO.config.php (after testing the connection).
  *   2. (optional) Apply the SQL schema + migrations: the site's (src/setup/, or
@@ -139,7 +138,7 @@ function resolve(
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Install operations (mirrors public/setup.php)
+// Install operations
 // ─────────────────────────────────────────────────────────────────────────────
 
 function tryConn(string $h, string $d, string $u, string $p, int $port): PDO|string
@@ -173,7 +172,7 @@ function tryConn(string $h, string $d, string $u, string $p, int $port): PDO|str
  * Write $content to $path atomically (temp file + rename). rename() replaces the
  * target needing only the DIRECTORY writable — so a config file shipped read-only
  * (0644 owned by a different user than whoever runs the installer) doesn't block
- * the write. Mirrors the web installer (public/setup.php).
+ * the write.
  */
 function atomicWrite(string $path, string $content): bool
 {
@@ -888,9 +887,10 @@ if ($err !== '') { fail($err); }
 out("Set environment to '{$envRaw}'\n");
 
 // ── Finalise ────────────────────────────────────────────────────────────────
-// Lock the web installer and drop any one-time setup token it may have created.
+// Mark the installation complete (deployment scripts look for this marker), and
+// drop the one-time setup token an old web installer may have left behind.
 if (@file_put_contents($configDir . '.setup_complete', date('c'), LOCK_EX) === false) { fail('Cannot write setup completion marker.'); }
 @unlink($configDir . '.setup_token');
 
-out("\nInstall complete. Remember to remove public/setup.php from the docroot.\n");
+out("\nInstall complete.\n");
 exit(0);

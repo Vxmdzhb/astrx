@@ -13,9 +13,9 @@ for attempt in $(seq 1 60); do
     sleep 2
 done
 [ "$ready" = 1 ]
-# FPM must be able to persist the first-run token under default checkout modes.
-curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1/setup.php >/dev/null
-docker compose exec -T phpfpm sh -c 'test "$(stat -c %a resources/config/.setup_token)" = 600'
+# nginx and FPM are up before the installer runs (the front page answers,
+# even if only with the not-installed page).
+curl --retry 10 --retry-connrefused --retry-delay 1 -s -o /dev/null http://127.0.0.1/
 docker compose run --rm --no-deps phpfpm php tools/install.php --no-input \
     --db-host=mariadb --db-name="$DB_NAME" --db-user="$DB_USER" --db-pass="$DB_PASSWORD" \
     --admin-user=admin --admin-pass=ci-admin-password-123 --admin-mailbox=admin \
@@ -33,4 +33,5 @@ foreach (["config", "template/cache", "avatar", "lang", "board_uploads", "chat_u
     unlink($file);
 }'
 curl -fsS http://127.0.0.1/en/ >/dev/null
+# The old web installer is gone.
 [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1/setup.php)" = 404 ]

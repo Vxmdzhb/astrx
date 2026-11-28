@@ -41,7 +41,7 @@ Use a fresh database for an initial trial. Do not run an installer against an ex
 
    This is only the routing fragment; configure PHP-FPM, access controls and the rest of the server separately.
 
-The web installer is at `/setup.php`. It requires the local setup token from `resources/config/.setup_token`; if that file cannot be written, fix ownership first. The CLI installer is preferable when you already have shell access. After installation, block or remove the setup endpoint from the served deployment and remove any old deployed copy of `public/info.php`; it has been removed from the source.
+Installation is the command-line installer, `php tools/install.php`; the old web installer (`public/setup.php`) has been removed. If an older deployment still has a copy of `public/setup.php` or `public/info.php` in its docroot, delete it.
 
 For a local trial, PHP's built-in server can run the application's router:
 
@@ -73,8 +73,6 @@ docker compose run --rm --no-deps phpfpm php tools/warm-template-cache.php --cle
 In the interactive installer, use host `mariadb` and the database name, user and
 password from `.env`. The CLI entrypoint runs as `www-data`. For commands in an
 already running container, use `docker compose exec --user www-data phpfpm ...`.
-The web wizard also works after the database is ready; retrieve its setup token
-with `docker compose exec --user www-data phpfpm cat resources/config/.setup_token`.
 
 The default build explicitly selects `production`, without Xdebug. Development
 uses `docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build`.

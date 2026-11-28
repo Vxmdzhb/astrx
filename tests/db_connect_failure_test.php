@@ -555,63 +555,6 @@ namespace {
         && !str_contains($prodHtml, 'PDO.config.php'));
 
     // =========================================================================
-    // G. public/setup.php runs the same migrations — and needs the same rule
-    // =========================================================================
-
-    echo "\n== setup.php runSQL() error classification ==\n";
-
-    /** A PDOException shaped like the ones a failing STATEMENT throws: code = SQLSTATE. */
-    function pdoStmtError(string $sqlState, int $driverCode): PDOException
-    {
-        $e = new PDOException('test');
-        $e->errorInfo = [$sqlState, $driverCode, 'test'];
-        $prop = new ReflectionProperty(Exception::class, 'code');
-        $prop->setAccessible(true);
-        $prop->setValue($e, $sqlState);
-        return $e;
-    }
-
-    // setup.php is a web entry point — requiring it would run the wizard — and
-    // phpstan.neon excludes it, so this is the only gate its SQL classifier has.
-    // Lift the pure function out, the way setup_tooling_test.php lifts
-    // install.php's.
-    $setupSrc  = (string) file_get_contents($ROOT . '/public/setup.php');
-    $sliceFrom = strpos($setupSrc, 'function sqlErrorIsBenign(');
-    $sliceTo   = strpos($setupSrc, 'function ensureMigrationTable(');
-    check('setup.php defines sqlErrorIsBenign() ahead of ensureMigrationTable()',
-        $sliceFrom !== false && $sliceTo !== false && $sliceTo > $sliceFrom);
-
-    if ($sliceFrom !== false && $sliceTo !== false && $sliceTo > $sliceFrom) {
-        eval(substr($setupSrc, $sliceFrom, $sliceTo - $sliceFrom));
-    }
-
-    if (function_exists('sqlErrorIsBenign')) {
-        check('42S01 (table already exists) is benign — the wizard stays re-runnable',
-            sqlErrorIsBenign(pdoStmtError('42S01', 1050)));
-        check('42S21 (column already exists) is benign',
-            sqlErrorIsBenign(pdoStmtError('42S21', 1060)));
-        check('23000/1062 (duplicate entry) is benign',
-            sqlErrorIsBenign(pdoStmtError('23000', 1062)));
-        check('23000/1022 (duplicate key) is benign',
-            sqlErrorIsBenign(pdoStmtError('23000', 1022)));
-
-        // A migration whose INSERT violates integrity must not be recorded as applied.
-        check('23000/1452 (foreign key violation) is NOT benign',
-            !sqlErrorIsBenign(pdoStmtError('23000', 1452)));
-        check('23000/1451 (foreign key violation on delete) is NOT benign',
-            !sqlErrorIsBenign(pdoStmtError('23000', 1451)));
-        check('23000/1048 (column cannot be null) is NOT benign',
-            !sqlErrorIsBenign(pdoStmtError('23000', 1048)));
-        check('a 23000 with no driver code is NOT benign',
-            !sqlErrorIsBenign(pdoStmtError('23000', 0)));
-        check('42000 (parse/access error) is NOT benign',
-            !sqlErrorIsBenign(pdoStmtError('42000', 1064)));
-    }
-
-    check('setup.php no longer swallows the whole of SQLSTATE 23000',
-        !str_contains($setupSrc, "['42S01','42S21','23000']"));
-
-    // =========================================================================
 
     echo "\n$PASS passed, $FAIL failed\n";
     exit($FAIL === 0 ? 0 : 1);

@@ -186,9 +186,7 @@ the module's own services as constructor arguments.
 | `Retention\RetentionSource` | the retention engine, the admin Retention page, `tools/retention.php` | the tables it prunes (`RetentionTarget`: key, table, column, age or expiry) and the upload directories whose unreferenced files it reaps (`UploadStore`) |
 | `Page\SitemapSource` | `sitemap.xml` | the public pages it serves |
 | `User\LoginListener` | the login forms | told the password once it is accepted (the webmail keeps it for the IMAP login, with `UserSession::storeSecret()`) |
-| `User\MailboxNaming` | the registration form | whether a new account's mailbox is its username, so the form does not ask for one |
 | `User\UserHomeSection` | the user home page | tiles: page url_id => label key |
-| `Admin\AdminDashboardSection` | the admin dashboard | tiles: page url_id => label key |
 | `Search\Tab\SearchTab` (module `search`) | the Search page | a tab: key, label, order, and one page of results (`SearchTabPage` of `SearchHit`s) |
 
 ```php
@@ -360,8 +358,8 @@ type-hint `Auth\Identity`, not the account session; use
 
 ### Database
 
-A module ships its SQL in `resources/sql/`; the installers
-(`tools/install.php`, `public/setup.php`) apply it together with the CMS's
+A module ships its SQL in `resources/sql/`; the installer
+(`tools/install.php`) applies it together with the CMS's
 (in its `resources/sql/`: the core tables), the site's (`src/setup/`)
 and every other installed module's (`AstrX\Database\SchemaFiles` decides the
 order):

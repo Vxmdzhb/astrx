@@ -60,7 +60,7 @@ declare(strict_types=1);
 
 /**
  * Database connection — TEMPLATE. Copy to PDO.config.php and fill in, or let
- * public/setup.php generate it. PDO.config.php is gitignored (live credentials).
+ * tools/install.php write it. PDO.config.php is gitignored (live credentials).
  */
 return [
     'PDO' => [

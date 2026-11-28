@@ -81,21 +81,9 @@ function helper(string $file, string $name, string $namespace): void {
     }
     eval('namespace ' . $namespace . '; use PDO; use PDOException; ' . $code);
 }
-foreach (['Web' => 'public/setup.php', 'Cli' => 'tools/install.php'] as $ns => $path) {
+foreach (['Cli' => 'tools/install.php'] as $ns => $path) {
     helper(dirname(__DIR__) . '/' . $path, 'makeAdmin', 'Review' . $ns);
     $call = 'Review' . $ns . '\\makeAdmin';
     foreach ([8,11] as $n) { check("$ns installer rejects $n before SQL", str_contains($call($pdo,'admin',str_repeat('x',$n),'admin'),'12 characters')); }
 }
-helper(dirname(__DIR__) . '/public/setup.php', 'setupToken', 'ReviewToken');
-$dir = sys_get_temp_dir() . '/astrx-token-review-' . bin2hex(random_bytes(5)) . '/';
-mkdir($dir,0700);
-try {
-    $token = ReviewToken\setupToken($dir);
-    check('token persisted', file_get_contents($dir . '.setup_token') === $token && strlen($token) === 64);
-    check('token reused', ReviewToken\setupToken($dir) === $token);
-    check('token private', (fileperms($dir . '.setup_token') & 0777) === 0600);
-    file_put_contents($dir . 'file', 'x');
-    $threw = false;
-    try { ReviewToken\setupToken($dir . 'file/'); } catch (RuntimeException) { $threw = true; }
-    check('token persistence failure throws', $threw);
-} finally { unlink($dir . '.setup_token'); unlink($dir . 'file'); rmdir($dir); }
+check('the web installer is gone (installation is tools/install.php)', !file_exists(dirname(__DIR__) . '/public/setup.php'));

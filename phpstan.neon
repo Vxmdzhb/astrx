@@ -12,6 +12,5 @@ parameters:
             - resources/template/cache/*
             - public/compiled.php
             - public/compile/index.php
-            - public/setup.php
             - tools/verify-compiled.php
             - tools/demo/*
