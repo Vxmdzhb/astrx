@@ -24,7 +24,7 @@ namespace {
     use AstrX\Auth\Permission;
 
 use AstrX\Admin\AdminPermission;
-    use AstrX\Site\Controller\JsController;
+    use AstrX\Site\Js\JsTemplateBundle;
     use AstrX\Page\Page;
     use AstrX\Site\DefaultTemplateContext;
 
@@ -214,7 +214,7 @@ use AstrX\Admin\AdminPermission;
 
     // The bundle's include-path derivation must agree with the one the server
     // renders with, or the bundle ships a template under a name nothing uses.
-    $assemble = new ReflectionMethod(JsController::class, 'assembleIncludePaths');
+    $assemble = new ReflectionMethod(JsTemplateBundle::class, 'assembleIncludePaths');
     $build    = new ReflectionMethod(DefaultTemplateContext::class, 'buildIncludePath');
     $ctx      = (new ReflectionClass(DefaultTemplateContext::class))->newInstanceWithoutConstructor();
 
@@ -238,7 +238,7 @@ use AstrX\Admin\AdminPermission;
     }
 
     // The allowlist, applied to the REAL template tree.
-    $sources = new ReflectionMethod(JsController::class, 'templateSources');
+    $sources = new ReflectionMethod(JsTemplateBundle::class, 'templateSources');
     /** @var list<array{name:string,path:string,mtime:int,size:int}> $bundled */
     $bundled = $sources->invoke(null, $templateRoots, [
         'main'              => true,
