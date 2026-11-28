@@ -44,8 +44,8 @@ final class ControllerMap
         'profile'       => \AstrX\User\Controller\ProfileController::class,
         'recover'       => \AstrX\User\Controller\RecoverController::class,
         'register'      => \AstrX\User\Controller\RegisterController::class,
-        'twofa'         => \AstrX\User\Controller\TwofaController::class,
-        'twofactor'     => \AstrX\User\Controller\TwofactorController::class,
+        'two_factor'    => \AstrX\User\Controller\TwoFactorController::class,
+        'login_code'    => \AstrX\User\Controller\LoginCodeController::class,
         'user_home'     => \AstrX\User\Controller\UserHomeController::class,
         'user_settings' => \AstrX\User\Controller\UserSettingsController::class,
         'zkp_client'    => \AstrX\User\Controller\ZkpClientController::class,
@@ -117,9 +117,4 @@ final class ControllerMap
         return $this->byKey[self::key($fileName)] ?? null;
     }
 
-    /** @return array<string, class-string> normalised key => controller class */
-    public function all(): array
-    {
-        return $this->byKey;
-    }
 }

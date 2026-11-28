@@ -24,10 +24,10 @@ final class PanicLockdown
      */
     public static function isExempt(Page $page): bool
     {
-        // 'twofa' is the second-factor challenge: a TOTP-protected admin lands
+        // 'login_code' is the second-factor challenge: a TOTP-protected admin lands
         // there mid-login, so it must stay open or they could never sign in to
         // lift the lockdown.
-        return in_array($page->fileName, ['login', 'twofa', 'captcha_image', 'captcha_frame', 'error'], true);
+        return in_array($page->fileName, ['login', 'login_code', 'captcha_image', 'captcha_frame', 'error'], true);
     }
 
     /** Emit the lockdown response (503) — JSON for API callers, a minimal no-JS page otherwise. */
