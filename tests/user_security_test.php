@@ -30,6 +30,7 @@ namespace {
     use AstrX\User\AvatarService;
     use AstrX\User\UserRepository;
     use AstrX\User\UserService;
+    use AstrX\User\TotpSecretBox;
     use AstrX\User\UserSession;
 
     require_once dirname(__DIR__) . '/src/classloader.php';
@@ -285,26 +286,25 @@ namespace {
     // ── 7. TOTP secret at rest ──────────────────────────────────────────────
     echo "\nTOTP secret is encrypted at rest\n";
 
-    $enc = new ReflectionMethod(UserService::class, 'encryptTotpSecret');
-    $dec = new ReflectionMethod(UserService::class, 'decryptTotpSecret');
+    $box      = new TotpSecretBox($secretA);
+    $boxOther = new TotpSecretBox($secretB);
 
     $base32 = 'JBSWY3DPEHPK3PXP';
-    $stored = $enc->invoke($svc, $base32);
+    $stored = $box->seal($base32);
     check('the stored value is not the cleartext base32 secret', $stored !== $base32);
     check('it does not contain the cleartext anywhere',          !str_contains($stored, $base32));
     check('it is marked as an envelope',                          str_starts_with($stored, 'enc:v1:'));
-    check('it round-trips',                                       $dec->invoke($svc, $base32 === '' ? '' : $stored) === $base32);
-    check('two encryptions of the same secret differ (random IV)', $enc->invoke($svc, $base32) !== $stored);
-    check('an empty secret stays empty',                          $enc->invoke($svc, '') === '');
+    check('it round-trips',                                       $box->open($stored) === $base32);
+    check('two encryptions of the same secret differ (random IV)', $box->seal($base32) !== $stored);
+    check('an empty secret stays empty',                          $box->seal('') === '');
 
     // Rows written before encryption hold plaintext and must keep working.
-    check('a legacy plaintext row is still readable', $dec->invoke($svc, $base32) === $base32);
+    check('a legacy plaintext row is still readable', $box->open($base32) === $base32);
 
     // A row encrypted under a different install secret must not decode.
-    $svcOther = serviceWith($secretB, userPdo(), $session);
     check(
         'a row from another install (wrong key) decodes to nothing, not garbage',
-        $dec->invoke($svcOther, $stored) === '',
+        $boxOther->open($stored) === '',
     );
 
     // Tampering must fail the MAC, not decrypt to garbage.
@@ -312,7 +312,7 @@ namespace {
     $last = strlen($rawEnvelope) - 1;
     $rawEnvelope[$last] = chr(ord($rawEnvelope[$last]) ^ 1);
     $tampered = 'enc:v1:' . base64_encode($rawEnvelope);
-    check('a tampered envelope fails its MAC', $dec->invoke($svc, $tampered) === '');
+    check('a tampered envelope fails its MAC', $box->open($tampered) === '');
 
     echo "\n{$PASS} passed, {$FAIL} failed\n";
     exit($FAIL === 0 ? 0 : 1);
