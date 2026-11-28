@@ -154,8 +154,8 @@ h3 {
     letter-spacing: .15em;
 }
 
-#go_top { font-size: .85em; padding: 0; color: #999; text-align: center; }
-#go_top a { color: #999; border: none; }
+#go_top { font-size: .85em; padding: 0; color: #717171; text-align: center; }
+#go_top a { color: #717171; border: none; }
 #go_top a:hover { color: #8b0000; }
 
 .left  { float: left; }

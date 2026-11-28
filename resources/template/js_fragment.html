@@ -1,35 +1,51 @@
-<title>{{title}}</title>
-<div id="astrx-js-fragment" data-astrx-js-fragment="1" data-title="{{title}}">
-    <div id="header">
+{{! What the JS browser fetches for a page: the same chrome as default.html, which it swaps in by id
+    (header, the navbars, the message bar, the footer) around the page's own content. Keep the two in step. }}
+<title>{{title}} — {{website_name}}</title>
+<div id="astrx-js-fragment" data-astrx-js-fragment="1" data-title="{{title}} — {{website_name}}">
+    <header id="header">
         <h1 id="title"><a href="{{title_url}}">{{website_name}}</a></h1>
-    </div>
-    <div id="top_nav">
+        <a class="skip-content" href="#main">{{skip_content}}</a>
+    </header>
+    <nav id="top_nav" aria-label="{{nav_main_label}}">
         <ul id="nav" class="nav">{{#navbar}}<li><a href="{{url}}"{{#highlight}} class="active"{{/highlight}}>{{name}}</a></li>{{/navbar}}
         </ul>
-    </div>
+    </nav>
     {{#user_logged_in}}
-    <div id="user_top_nav">
+    <nav id="user_top_nav" aria-label="{{nav_user_label}}">
         <ul id="user_nav" class="user_nav">
             {{#user_nav}}<li><a href="{{url}}"{{#highlight}} class="active"{{/highlight}}>{{name}}</a></li>{{/user_nav}}
         </ul>
-    </div>
+    </nav>
     {{/user_logged_in}}
     {{^user_logged_in}}
-    <div id="user_top_nav">
+    <nav id="user_top_nav" aria-label="{{nav_user_label}}">
         <ul id="user_nav" class="user_nav">
             <li><a href="{{user_page_url}}"{{#user_nav_guest_highlight}} class="active"{{/user_nav_guest_highlight}}>{{user_nav_guest_label}}</a></li>
         </ul>
-    </div>
+    </nav>
     {{/user_logged_in}}
     {{#is_admin}}
-    <div id="admin_top_nav">
+    <nav id="admin_top_nav" aria-label="{{admin_nav_label}}">
         <ul id="admin_nav" class="admin_nav">
-            {{#admin_nav}}<li><a href="{{url}}"{{#highlight}} class="active"{{/highlight}}>{{name}}</a></li>{{/admin_nav}}
+            {{#admin_nav_home}}<li><a href="{{url}}"{{#highlight}} class="active"{{/highlight}}>{{name}}</a></li>{{/admin_nav_home}}
         </ul>
-    </div>
+        {{#admin_nav_groups}}
+        <ul class="section_nav admin_nav_group" aria-label="{{label}}">
+            <li class="admin_nav_label">{{label}}:</li>
+            {{#items}}<li><a href="{{url}}"{{#highlight}} class="active"{{/highlight}}>{{name}}</a></li>{{/items}}
+        </ul>
+        {{/admin_nav_groups}}
+    </nav>
     {{/is_admin}}
+    {{! Section navbars, in one box the JS browser swaps as a whole: each enabled module's partial (the 'nav'
+        layout slot), which shows itself only on that module's pages, and the Language admin sub-navbars
+        (self-hiding via lang_nav_show). }}
+    <div id="section_navs">
+    {{#nav_partials}}{{> .}}{{/nav_partials}}
+    {{> lang_nav}}
+    </div>
     {{#has_messages}}
-    <div id="message_bar">
+    <div id="message_bar" role="region" aria-label="{{messages_label}}">
         {{#messages}}<p class="{{css_class}}">{{#level_label}}[{{level_label}}] {{/level_label}}{{message}}</p>{{/messages}}
     </div>
     {{/has_messages}}
@@ -39,10 +55,12 @@
         <p id="go_top">{{generated_in}} {{time}}s<span class="right"><a
                 href="#">{{go_top}}</a></span></p>
     </div>
-    <div id="footer">
-        <p class="left"><a href="">{{ip}}</a></p>
+    <footer id="footer">
+        <p class="left">{{#visitor_ip}}<span title="{{visitor_ip_label}}">{{visitor_ip}}</span>{{/visitor_ip}}</p>
         <p class="right">Copyright &copy; {{year}} - <a
                 href="{{title_url}}">{{website_name}}</a></p>
+        {{! The 'footer' layout slot: each enabled module's footer partial. }}
+        {{#footer_partials}}{{> .}}{{/footer_partials}}
         <div class="clear"></div>
-    </div>
+    </footer>
 </div>

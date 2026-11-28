@@ -6,6 +6,8 @@ namespace AstrX\Site;
 use AstrX\Template\ContextScope;
 use AstrX\Theme\ThemeService;
 
+use AstrX\Admin\AdminService;
+use AstrX\User\Ban\SiteBans;
 use AstrX\Auth\Gate;
 use AstrX\Config\Config;
 use AstrX\Routing\UrlGenerator;
@@ -95,6 +97,7 @@ final class DefaultTemplateContext implements TemplateVars
         private readonly Gate        $gate,
         private readonly ThemeService $themeService,
         private readonly ModuleRegistry $registry,
+        private readonly SiteBans $siteBans,
     ) {}
 
     // -------------------------------------------------------------------------
@@ -139,16 +142,6 @@ final class DefaultTemplateContext implements TemplateVars
             }
         }
         return $out;
-    }
-
-    public function get(string $key, mixed $default = null): mixed
-    {
-        return array_key_exists($key, $this->vars) ? $this->vars[$key] : $default;
-    }
-
-    public function has(string $key): bool
-    {
-        return array_key_exists($key, $this->vars);
     }
 
     /** @return array<string, mixed> */
@@ -283,7 +276,14 @@ final class DefaultTemplateContext implements TemplateVars
             'title_url'    => $this->config->getConfigString('ContentManager', 'title_url', '/'),
             'icon'         => $this->config->getConfigString('ContentManager', 'icon', '/favicon.ico'),
 
-            'ip'           => (string) $this->request->ip(),
+            // The visitor's own address, in the footer. Not on a shared address
+            // (an onion visitor would read the Tor daemon's 127.0.0.1).
+            'visitor_ip'   => $this->siteBans->isSharedAddress($this->request->ip()) ? '' : $this->request->ip(),
+            'visitor_ip_label' => $this->t->t('footer.your_address'),
+            // Names of the page's landmarks, for screen readers.
+            'nav_main_label'   => $this->t->t('nav.main_label'),
+            'nav_user_label'   => $this->t->t('nav.user_label'),
+            'messages_label'   => $this->t->t('messages_label'),
             'css'          => $css,
 
             'generated_in' => $this->t->t('generated_in', fallback: 'Generated in:'),
@@ -529,8 +529,26 @@ final class DefaultTemplateContext implements TemplateVars
                 $adminNav[] = $entry;
             }
             $this->vars['admin_nav'] = $adminNav;
+            // The same entries in their groups (users, content, modules,
+            // system): the bar shows a short headed row per group.
+            $this->vars['admin_nav_home']   = isset($adminNav[0]) ? [$adminNav[0]] : [];
+            $described = [];
+            foreach ($adminNav as $entry) {
+                // The dashboard says what each page is for: the menu's own
+                // description (admin.nav.<page>.desc), else the page's.
+                $file = is_string($entry['file_name'] ?? null) ? $entry['file_name'] : '';
+                $navKey = 'admin.nav.' . preg_replace('/^admin_/', '', $file) . '.desc';
+                $urlId  = is_string($entry['url_id'] ?? null) ? $entry['url_id'] : '';
+                $entry['desc'] = $this->t->has($navKey) ? $this->t->t($navKey)
+                    : ($urlId !== '' && $this->t->has($urlId . '.description') ? $this->t->t($urlId . '.description') : '');
+                $described[] = $entry;
+            }
+            $this->vars['admin_nav_groups'] = AdminService::group($described, fn (string $key): string => $this->t->t($key));
+            $this->vars['admin_nav_label']  = $this->t->t('admin.nav.label');
         } else {
             $this->vars['admin_nav'] = [];
+            $this->vars['admin_nav_home']   = [];
+            $this->vars['admin_nav_groups'] = [];
         }
 
         $this->vars['time'] = isset($_SERVER['REQUEST_TIME_FLOAT'])

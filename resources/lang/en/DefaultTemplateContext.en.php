@@ -20,10 +20,6 @@ return [
 
     // User nav — shown in the header on every page
     'user.nav.guest'    => 'Login',
-    'user.nav.home'     => 'Home',
-    'user.nav.profile'  => 'Profile',
-    'user.nav.settings' => 'Settings',
-    'user.nav.logout'   => 'Logout',
 
     // Admin nav — shown when the user is an admin
     'admin.nav.home'     => 'Dashboard',
@@ -32,6 +28,21 @@ return [
     'admin.nav.users'    => 'Users',
     'admin.nav.banlist'  => 'Banlist',
     'admin.nav.navbar'   => 'Navbar',
-    'admin.nav.pages'    => 'Pages',
+    'admin.nav.pages'    => 'Routing',
     'admin.nav.notes'    => 'Notes',
+    'admin.nav.label'    => 'Administration',
+
+    // Admin dashboard groups (the admin navbar and the dashboard)
+    'admin.group.users'   => 'Users and access',
+    'admin.group.content' => 'Content',
+    'admin.group.modules' => 'Modules',
+    'admin.group.system'  => 'System',
+
+    // Landmark names, for screen readers
+    'nav.main_label' => 'Site',
+    'nav.user_label' => 'Account',
+    'messages_label' => 'Messages',
+
+    // Footer
+    'footer.your_address' => 'Your address, as this site sees it',
 ];

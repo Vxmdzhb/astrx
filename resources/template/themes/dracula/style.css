@@ -92,11 +92,11 @@ h3 { margin: 0 0 .5em; color: #50fa7b; font-weight: 500; }
 #footer {
     background: #44475a; border-top: 1px solid #6272a4;
     padding: 1em; border-radius: 0 0 6px 6px;
-    font-size: .85em; color: #6272a4;
+    font-size: .85em; color: #afb8d1;
 }
 
-#go_top { font-size: .85em; border-top: 1px solid #44475a; padding-top: .5em; color: #6272a4; }
-#go_top a { color: #6272a4; }
+#go_top { font-size: .85em; border-top: 1px solid #44475a; padding-top: .5em; color: #afb8d1; }
+#go_top a { color: #afb8d1; }
 
 .left  { float: left; }
 .right { float: right; }
@@ -140,20 +140,20 @@ tr:nth-child(even) td { background: #2e303c; }
 #message_bar p { margin: 0; padding: .5em 1em; background: #44475a; color: #f8f8f2; }
 #message_bar a { color: #8be9fd; }
 
-.diag-debug    { background: #6272a4; color: #f8f8f2; padding: .25em .5em; }
+.diag-debug    { background: #5e6fa2; color: #f8f8f2; padding: .25em .5em; }
 .diag-info     { background: #8be9fd; color: #282a36; padding: .25em .5em; }
 .diag-notice   { background: #50fa7b; color: #282a36; padding: .25em .5em; }
 .diag-warning  { background: #f1fa8c; color: #282a36; padding: .25em .5em; }
 .diag-error    { background: #ffb86c; color: #282a36; padding: .25em .5em; font-weight: bold; }
-.diag-critical { background: #ff5555; color: #f8f8f2; padding: .25em .5em; font-weight: bold; }
-.diag-alert    { background: #ff5555; color: #f8f8f2; padding: .25em .5em; font-weight: bold; }
-.diag-emergency{ background: #ff5555; color: #f8f8f2; padding: .25em .5em; font-weight: bold; }
-.diag-unknown  { background: #6272a4; color: #f8f8f2; padding: .25em .5em; }
+.diag-critical { background: #e20000; color: #f8f8f2; padding: .25em .5em; font-weight: bold; }
+.diag-alert    { background: #e20000; color: #f8f8f2; padding: .25em .5em; font-weight: bold; }
+.diag-emergency{ background: #e20000; color: #f8f8f2; padding: .25em .5em; font-weight: bold; }
+.diag-unknown  { background: #5e6fa2; color: #f8f8f2; padding: .25em .5em; }
 
 .flash-success { background: #50fa7b; color: #282a36; padding: .5em 1em; }
 .flash-info    { background: #8be9fd; color: #282a36; padding: .5em 1em; }
 .flash-warning { background: #f1fa8c; color: #282a36; padding: .5em 1em; }
-.flash-error   { background: #ff5555; color: #f8f8f2; padding: .5em 1em; font-weight: bold; }
+.flash-error   { background: #e20000; color: #f8f8f2; padding: .5em 1em; font-weight: bold; }
 
 /* Code */
 code, pre { font-family: "JetBrains Mono", "Fira Code", Menlo, monospace; background: #44475a; color: #50fa7b; border-radius: 2px; }

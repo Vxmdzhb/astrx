@@ -95,11 +95,11 @@ h3 { margin: 1em 0 .5em; color: #5a4a3a; font-weight: 600; font-variant: small-c
 #footer {
     background: #e8dcc0; border-top: 1px solid #c8b78d;
     padding: 1.5em; text-align: center;
-    font-size: .85em; color: #8a7a5a; font-style: italic;
+    font-size: .85em; color: #6b5f46; font-style: italic;
 }
 
-#go_top { font-size: .85em; border-top: 1px solid #c8b78d; padding-top: .5em; color: #8a7a5a; }
-#go_top a { color: #8a7a5a; }
+#go_top { font-size: .85em; border-top: 1px solid #c8b78d; padding-top: .5em; color: #6b5f46; }
+#go_top a { color: #6b5f46; }
 
 .left  { float: left; }
 .right { float: right; }
@@ -145,18 +145,18 @@ tr:nth-child(even) td { background: #f4ecd8; }
 #message_bar a { color: #8b2c2c; }
 
 .diag-debug    { background: #c8b78d; color: #4a3c2a; padding: .25em .5em; }
-.diag-info     { background: #5a8a7a; color: #f4ecd8; padding: .25em .5em; }
-.diag-notice   { background: #8a7a5a; color: #f4ecd8; padding: .25em .5em; }
-.diag-warning  { background: #c08a3a; color: #f4ecd8; padding: .25em .5em; }
+.diag-info     { background: #4a7164; color: #f4ecd8; padding: .25em .5em; }
+.diag-notice   { background: #6b5f46; color: #f4ecd8; padding: .25em .5em; }
+.diag-warning  { background: #896329; color: #f4ecd8; padding: .25em .5em; }
 .diag-error    { background: #8b2c2c; color: #f4ecd8; padding: .25em .5em; font-weight: bold; }
 .diag-critical { background: #6b1c1c; color: #f4ecd8; padding: .25em .5em; font-weight: bold; }
 .diag-alert    { background: #6b1c1c; color: #f4ecd8; padding: .25em .5em; font-weight: bold; }
 .diag-emergency{ background: #4b0c0c; color: #f4ecd8; padding: .25em .5em; font-weight: bold; }
-.diag-unknown  { background: #8a7a5a; color: #f4ecd8; padding: .25em .5em; }
+.diag-unknown  { background: #6b5f46; color: #f4ecd8; padding: .25em .5em; }
 
-.flash-success { background: #5a8a7a; color: #f4ecd8; padding: .5em 1em; }
-.flash-info    { background: #5a8a7a; color: #f4ecd8; padding: .5em 1em; }
-.flash-warning { background: #c08a3a; color: #f4ecd8; padding: .5em 1em; }
+.flash-success { background: #4a7164; color: #f4ecd8; padding: .5em 1em; }
+.flash-info    { background: #4a7164; color: #f4ecd8; padding: .5em 1em; }
+.flash-warning { background: #896329; color: #f4ecd8; padding: .5em 1em; }
 .flash-error   { background: #8b2c2c; color: #f4ecd8; padding: .5em 1em; font-weight: bold; }
 
 /* Code */

@@ -20,7 +20,7 @@ return [
     'WORDING_ADMIN_THEMES.label'     => 'Temi',
     'WORDING_ADMIN_BANLIST.label'    => 'Banlist',
     'WORDING_ADMIN_NAVBAR.label'     => 'Navigazione',
-    'WORDING_ADMIN_PAGES.label'      => 'Pagine',
+    'WORDING_ADMIN_PAGES.label'      => 'Instradamento',
     'WORDING_ADMIN_NOTES.label'      => 'Note',
 
     // Navbar admin — configurazione
