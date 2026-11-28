@@ -18,6 +18,8 @@ use AstrX\Site\DefaultTemplateContext;
 use AstrX\Site\SubPageState;
 use AstrX\Kernel\AbstractController;
 use AstrX\Kernel\ReadsPathSegments;
+use AstrX\Auth\Gate;
+use AstrX\News\NewsPermission;
 
 final class MainController extends AbstractController implements ReadsPathSegments
 {
@@ -31,6 +33,7 @@ final class MainController extends AbstractController implements ReadsPathSegmen
         private readonly UrlGenerator          $urlGenerator,
         private readonly Page                  $page,
         private readonly CurrentUrl            $currentUrl,
+        private readonly Gate                  $gate,
     ) {
         parent::__construct($collector);
     }
@@ -113,13 +116,21 @@ final class MainController extends AbstractController implements ReadsPathSegmen
         );
 
         // --- Data fetching ---------------------------------------------------
-        $pageResult  = $this->news->fetchPage($pagination);
-        $pageResult->drainTo($this->collector);
-        $items = $pageResult->isOk() ? $pageResult->unwrap() : [];
+        // Without news.view the page has no news section (its comments, if
+        // any, still show).
+        $canView = $this->gate->can(NewsPermission::VIEW);
+        $items   = [];
+        $total   = 0;
+        if ($canView) {
+            $pageResult  = $this->news->fetchPage($pagination);
+            $pageResult->drainTo($this->collector);
+            $items = $pageResult->isOk() ? $pageResult->unwrap() : [];
 
-        $countResult = $this->news->countVisible();
-        $countResult->drainTo($this->collector);
-        $total      = $countResult->isOk() ? $countResult->unwrap() : 0;
+            $countResult = $this->news->countVisible();
+            $countResult->drainTo($this->collector);
+            $total = $countResult->isOk() ? $countResult->unwrap() : 0;
+        }
+        $this->ctx->set('can_view_news', $canView, ContextScope::SHARED);
         $pagination = $pagination->withTotal($total);
 
         // --- URL generation --------------------------------------------------

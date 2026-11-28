@@ -9,6 +9,7 @@ return [
             ],
             'GUEST' => [
                 'news.view',
+                'page.view',
                 'comment.post',
                 'comment.flag',
                 'user.view.public',
@@ -19,9 +20,11 @@ return [
                 // Imageboard
                 'board.view',
                 'board.post',
+                'board.delete.own',
             ],
             'USER' => [
                 'news.view',
+                'page.view',
                 'comment.post',
                 'comment.hide.own',
                 'comment.delete.own',
@@ -43,9 +46,11 @@ return [
                 // Imageboard
                 'board.view',
                 'board.post',
+                'board.delete.own',
             ],
             'MOD' => [
                 'news.view',
+                'page.view',
                 'comment.post',
                 'comment.hide.own',
                 'comment.hide.any',
@@ -55,6 +60,8 @@ return [
                 'user.view.public',
                 'user.edit.own',
                 'user.delete.own',
+                'webmail.access',
+                'webmail.send',
                 'admin.access',
                 'admin.comments',
                 // Moderators keep every moderation power (comment.*, chat.moderate,
@@ -68,10 +75,12 @@ return [
                 'chat.post',
                 'chat.delete.own',
                 'chat.delete.any',
+                'chat.pm',
                 'chat.moderate',
                 // Imageboard
                 'board.view',
                 'board.post',
+                'board.delete.own',
                 'board.moderate',
             ],
         ],

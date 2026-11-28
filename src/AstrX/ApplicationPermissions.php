@@ -9,6 +9,7 @@ use AstrX\Auth\PermissionRegistry;
 use AstrX\Comment\CommentPermission;
 use AstrX\Module\ModuleRegistry;
 use AstrX\News\NewsPermission;
+use AstrX\Page\PagePermission;
 use AstrX\Retention\RetentionPermission;
 use AstrX\User\UserPermission;
 
@@ -27,6 +28,7 @@ final class ApplicationPermissions
         ApiPermission::class,
         CommentPermission::class,
         NewsPermission::class,
+        PagePermission::class,
         RetentionPermission::class,
         UserPermission::class,
     ];

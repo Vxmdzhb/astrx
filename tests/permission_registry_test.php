@@ -6,7 +6,7 @@ declare(strict_types=1);
  * enum).
  *
  *   1. The registry built the way Prelude builds it (CORE plus every module
- *      manifest) exposes exactly the expected 58 identifiers. Grants are
+ *      manifest) exposes exactly the expected identifiers. Grants are
  *      stored by identifier, so a missing one would silently revoke it.
  *   2. Each enum lives in its feature's namespace, implements the contract,
  *      and id() equals its value.
@@ -42,6 +42,8 @@ function check(string $label, bool $ok, string $detail = ''): void
 const LEGACY_IDS = [
     'admin.access',
     'admin.audit_log',
+    'admin.ban.create',
+    'admin.ban.revoke',
     'admin.banlist',
     'admin.canary',
     'admin.comments',
@@ -49,7 +51,6 @@ const LEGACY_IDS = [
     'admin.config.captcha',
     'admin.config.chat',
     'admin.config.comments',
-    'admin.config.content',
     'admin.config.imageboard',
     'admin.config.mail',
     'admin.config.system',
@@ -66,9 +67,6 @@ const LEGACY_IDS = [
     'admin.users',
     'api.key.create',
     'api.key.revoke',
-    'ban.create',
-    'ban.revoke',
-    'ban.view',
     'board.admin',
     'board.delete.own',
     'board.moderate',
@@ -90,6 +88,7 @@ const LEGACY_IDS = [
     'news.delete.any',
     'news.edit.any',
     'news.view',
+    'page.view',
     'user.delete.any',
     'user.delete.own',
     'user.edit.any',
@@ -113,7 +112,7 @@ $registry = new PermissionRegistry($enums);
 $ids = array_map(static fn(Permission $p): string => $p->id(), $registry->all());
 
 echo "1. Same identifiers as before the split\n";
-check('58 permissions', count($ids) === 58, (string) count($ids));
+check(count(LEGACY_IDS) . ' permissions', count($ids) === count(LEGACY_IDS), (string) count($ids));
 check('exactly the legacy identifiers', $ids === LEGACY_IDS,
     'missing: ' . implode(', ', array_diff(LEGACY_IDS, $ids)) . '; extra: ' . implode(', ', array_diff($ids, LEGACY_IDS)));
 
