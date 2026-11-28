@@ -51,6 +51,12 @@ final class ControllerDispatcher
                 if ($controller instanceof Controller) {
                     $r = $controller->handle()->drainTo($this->collector);
                     if (!$r->isOk()) {
+                        // A controller that ends with an HTTP status
+                        // (AbstractController::notFound() and friends) gets the
+                        // themed error page for it.
+                        if ($r->error() instanceof HttpStatus) {
+                            return $r->error();
+                        }
                         http_response_code(HttpStatus::INTERNAL_SERVER_ERROR->value);
                     }
                 }
