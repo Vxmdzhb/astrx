@@ -14,9 +14,9 @@ use AstrX\Result\DiagnosticsCollector;
  *     an open, undeleted account logs that account into this request's
  *     (stateless) session.
  *   - A cookie session of a logged-in user is re-validated against the
- *     database on every request: a closed or deleted account is logged
- *     out, a changed role applies immediately, and a bumped session epoch
- *     evicts the session.
+ *     database on every request: a closed, deleted or banned account is
+ *     logged out, a changed role applies immediately, and a bumped session
+ *     epoch evicts the session.
  */
 final class RequestIdentity
 {
@@ -67,7 +67,8 @@ final class RequestIdentity
                             $delMode = (is_array($row) && is_scalar($row['deletion_mode'] ?? null))
                                 ? (string) $row['deletion_mode'] : '';
                             $accountOpen = ($delMode === '' || $delMode === 'none');
-                            if (is_array($row) && !empty($row['id']) && empty($row['deleted']) && $accountOpen) {
+                            if (is_array($row) && !empty($row['id']) && empty($row['deleted']) && $accountOpen
+                                && !$this->isBanned($authedUserId)) {
                                 /** @var array{id:string,username:string,display_name:string,type:int,verified:int|bool,avatar:int|bool,mailbox?:string,theme?:string|null} $row */
                                 $userSess->loginFromApiKey($row);
                             }
@@ -108,7 +109,7 @@ final class RequestIdentity
                 } else {
                     $delMode     = is_scalar($row['deletion_mode'] ?? null) ? (string) $row['deletion_mode'] : '';
                     $accountOpen = ($delMode === '' || $delMode === 'none');
-                    if (!empty($row['deleted']) || !$accountOpen) {
+                    if (!empty($row['deleted']) || !$accountOpen || $this->isBanned($revSess->userId())) {
                         $revSess->logout();
                     } else {
                         if (is_scalar($row['type'] ?? null) && (int) $row['type'] !== $revSess->userType()->value) {
@@ -132,5 +133,21 @@ final class RequestIdentity
         }
 
         return true;
+    }
+
+    /**
+     * Whether the account is banned (Admin > Banlist); the refusal goes to the
+     * diagnostics, so the page that logs the account out says why. A failed
+     * lookup bans nobody.
+     */
+    private function isBanned(string $hexUserId): bool
+    {
+        $bans = $this->injector->createClass(\AstrX\User\Ban\SiteBans::class)->drainTo($this->collector);
+        if (!$bans->isOk()) {
+            return false;
+        }
+        /** @var \AstrX\User\Ban\SiteBans $siteBans */
+        $siteBans = $bans->unwrap();
+        return $siteBans->report($siteBans->forUser($hexUserId), $this->collector);
     }
 }

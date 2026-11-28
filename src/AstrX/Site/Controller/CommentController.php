@@ -12,6 +12,8 @@ use AstrX\Http\Response;
 use AstrX\I18n\LangCatalog;
 use AstrX\I18n\Translator;
 use AstrX\Page\Page;
+use AstrX\User\Ban\BannedDiagnostic;
+use AstrX\User\Ban\SiteBans;
 use AstrX\Result\DiagnosticsCollector;
 use AstrX\Result\Result;
 use AstrX\Routing\UrlGenerator;
@@ -71,6 +73,7 @@ final class CommentController extends AbstractController
         private readonly CaptchaService        $captchaService,
         private readonly FlashBag              $flash,
         private readonly LangCatalog           $catalog,
+        private readonly SiteBans              $bans,
     ) {
         parent::__construct($collector);
     }
@@ -107,6 +110,15 @@ final class CommentController extends AbstractController
         }
 
         $action = self::mStr($posted, 'action', 'post');
+
+        // Anyone with comment.flag may report a comment to the moderators.
+        if ($action === 'flag') {
+            $flagged = $this->commentService->flag(self::mInt($posted, 'id', 0))->drainTo($this->collector);
+            if ($flagged->isOk()) {
+                $this->flash->set('success', $this->t->t('comment.flagged'));
+            }
+            return;
+        }
 
         // Admin quick-moderation
         if (in_array($action, ['hide', 'unhide', 'delete'], true)) {
@@ -146,8 +158,7 @@ final class CommentController extends AbstractController
         $replyToRaw = $posted['reply_to'] ?? null;
         $replyToInt = is_numeric($replyToRaw) ? (int) $replyToRaw : 0;
         $replyTo    = $replyToInt > 0 ? $replyToInt : null;
-        $remoteIpRaw = $this->request->server()->get('REMOTE_ADDR') ?? '';
-        $remoteIp = is_scalar($remoteIpRaw) ? (string)$remoteIpRaw : '';
+        $remoteIp   = $this->request->ip();
 
         $postResult = $this->commentService->post(
             $this->page->id, $content, $name, $email, $replyTo, $remoteIp
@@ -168,7 +179,12 @@ final class CommentController extends AbstractController
                 || $d->id() === 'astrx.comment/db_error',
         ));
 
+        // A ban in force says so itself (a diagnostic, kept across the redirect).
         $errRaw = $postResult->error();
+        $banned = $postResult->diagnostics()->filter(static fn ($d): bool => $d instanceof BannedDiagnostic)->count() > 0;
+        if ($banned && (!is_string($errRaw) || $errRaw === '')) {
+            return;
+        }
         $key    = is_string($errRaw) && $errRaw !== '' ? $errRaw : 'comment.error.generic';
         // Resolve the key; if it belongs to a domain not loaded on this page
         // (e.g. a custom antispam message key picked from another catalog), load
@@ -246,7 +262,15 @@ final class CommentController extends AbstractController
             : $this->page->urlId;
 
         $isAdmin       = $this->gate->can(CommentPermission::ADMIN);
-        $allowReplies  = $this->commentService->allowReplies();
+        // Who may comment (and so reply): not a banned address, which reads why.
+        $banNotice = '';
+        $ban = $this->bans->forAddress($this->request->ip())->drainTo($this->collector)->valueOr(null);
+        if ($ban instanceof \AstrX\User\Ban\Ban) {
+            $banNotice = $ban->message($this->t);
+        }
+        $canPost       = $banNotice === '' && $this->gate->can(CommentPermission::POST);
+        $canFlag       = $this->gate->can(CommentPermission::FLAG);
+        $allowReplies  = $canPost && $this->commentService->allowReplies();
         $useIdenticons = $this->avatarService->useIdenticons();
         $profileSlug   = $this->t->t('WORDING_PROFILE', fallback: 'WORDING_PROFILE');
 
@@ -283,7 +307,7 @@ final class CommentController extends AbstractController
                     'display_name' => $displayName,
                     'avatar_src'   => $avatarSrc,
                     'profile_url'  => $profileUrl,
-                    'row_opacity'  => $isHidden ? 'opacity:0.5;' : '',
+                    'row_class'    => $isHidden ? ' dimmed' : '',
                     'is_own'       => $this->session->isLoggedIn()
                                       && $row['user_id'] === $this->session->userId(),
                 ];
@@ -317,6 +341,11 @@ final class CommentController extends AbstractController
             $enriched['admin_hide_section']      = ($isAdmin && !$isHidden)    ? [$enriched] : false;
             $enriched['admin_unhide_section']    = ($isAdmin && $isHidden)     ? [$enriched] : false;
             $enriched['admin_delete_section']    = $isAdmin                    ? [$enriched] : false;
+            // Report it to the moderators (Admin > Comments, "flagged"), unless
+            // it is your own. Shown whether or not someone already did, which
+            // would otherwise leak the moderation state.
+            $ownComment = $this->session->isLoggedIn() && self::mStr($row, 'user_id', '') === $this->session->userId();
+            $enriched['flag_section'] = ($canFlag && !$ownComment) ? [$enriched] : false;
 
             // close_divs_html: closes outer comment div(s) to produce nesting
             $d  = self::mInt($row, 'depth', 0);
@@ -383,7 +412,9 @@ final class CommentController extends AbstractController
         $this->ctx->set('comments_reply_to',     $replyToPreFill > 0 ? $replyToPreFill : '');
         $this->ctx->set('comments_cancel_reply_url', $cancelReplyUrl . '#comment_form');
 
-        // Form
+        // Form: offered to whoever may comment. A banned visitor reads why instead.
+        $this->ctx->set('comments_can_post',     $canPost);
+        $this->ctx->set('comments_ban_notice',   $banNotice);
         $this->ctx->set('comments_csrf',         $csrfToken);
         $this->ctx->set('comments_prg_id',       $prgId);
         $this->ctx->set('comments_logged_in',    $this->session->isLoggedIn(), ContextScope::SHARED);
@@ -428,6 +459,7 @@ final class CommentController extends AbstractController
         $this->ctx->set('comment_btn_reply',          $this->t->t('comment.btn.reply'));
         $this->ctx->set('comment_btn_cancel_reply',   $this->t->t('comment.btn.cancel_reply'));
         $this->ctx->set('comment_btn_hide',           $this->t->t('comment.btn.hide'));
+        $this->ctx->set('comment_btn_flag',           $this->t->t('comment.btn.flag'));
         $this->ctx->set('comment_btn_unhide',         $this->t->t('comment.btn.unhide'));
         $this->ctx->set('comment_btn_delete',         $this->t->t('comment.btn.delete'));
         $this->ctx->set('comment_word_older',         $this->t->t('comment.word.older'));
