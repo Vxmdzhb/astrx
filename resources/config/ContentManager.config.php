@@ -4,6 +4,17 @@ declare(strict_types = 1);
 
 return [
     'ContentManager' => [
+        // The site: its name (titles, header, emails), its absolute address
+        // for links that leave the page (emails, feeds, the sitemap), the
+        // other addresses it is also served on (such as a Tor onion: a
+        // visitor there gets links to it), where the header's title links to,
+        // and the favicon. Admin > System edits them.
+        'website_name'      => getenv('SITE_NAME') ?: 'AstrX',
+        'site_url'          => getenv('SITE_URL') ?: '',
+        'alternate_urls'    => array_values(array_filter(explode(' ', getenv('SITE_ALT_URLS') ?: ''))),
+        'title_url'         => '/',
+        'icon'              => '/favicon.ico',
+
         'default_template'  => 'default',
         'error_page_url_id'     => 'WORDING_ERROR',
         'pages_lang_domain' => 'pages',

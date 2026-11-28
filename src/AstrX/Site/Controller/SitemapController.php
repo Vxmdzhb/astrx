@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace AstrX\Site\Controller;
 
-use AstrX\Config\Config;
+use AstrX\Page\SiteAddress;
 use AstrX\Module\ModuleRegistry;
 use AstrX\Page\SitemapSource;
 use AstrX\Result\DiagnosticsCollector;
@@ -30,7 +30,7 @@ final class SitemapController extends AbstractController
 {
     public function __construct(
         DiagnosticsCollector            $collector,
-        private readonly Config         $config,
+        private readonly SiteAddress    $site,
         private readonly CurrentUrl     $currentUrl,
         private readonly ModuleRegistry $modules,
     ) {
@@ -85,17 +85,10 @@ final class SitemapController extends AbstractController
         exit;
     }
 
-    /** Absolute site base — configured site_url, else best-effort from the request. */
+    /** The absolute base: the address the crawler used, if it is one of the site's (SiteAddress). */
     private function siteBase(): string
     {
-        $siteUrl = rtrim($this->config->getConfigString('EmailService', 'site_url', ''), '/');
-        if ($siteUrl === '') {
-            $scheme = ($_SERVER['HTTPS'] ?? '') !== '' ? 'https' : 'http';
-            $host   = is_scalar($_SERVER['HTTP_HOST'] ?? null)
-                ? (string) $_SERVER['HTTP_HOST'] : 'localhost';
-            $siteUrl = $scheme . '://' . $host;
-        }
-        return $siteUrl;
+        return $this->site->base();
     }
 
     /** A DB timestamp string → W3C date (Y-m-d, UTC), or '' if unparseable. */

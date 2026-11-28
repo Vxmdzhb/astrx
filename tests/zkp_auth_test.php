@@ -106,7 +106,15 @@ try {
     $_SERVER = ['HTTP_HOST'=>'blackhost.xyz','SERVER_PORT'=>443,'HTTPS'=>'on','REQUEST_URI'=>'/en/login','REQUEST_METHOD'=>'GET'];
     $_GET = $_POST = $_COOKIE = $_FILES = [];
     $request = Request::fromGlobals()->unwrap();
-    $zkp = new ZkpService($challenges,$request);
+    // The site's addresses (Admin > System), which keys fall back to when no
+    // origin list is configured.
+    $siteFile = $scratch . '/ContentManager.config.php';
+    file_put_contents($siteFile, '<?php return ' . var_export(['ContentManager' => [
+        'site_url' => 'https://blackhost.xyz', 'alternate_urls' => ['http://' . str_repeat('b', 56) . '.onion'],
+    ]], true) . ';');
+    $site = static fn (Request $r, bool $configured = false): AstrX\Page\SiteAddress => new AstrX\Page\SiteAddress(
+        new AstrX\Config\Config(new AstrX\Result\DiagnosticsCollector(), $configured ? $siteFile : $scratch . '/none.php'), $r);
+    $zkp = new ZkpService($challenges, $request, $site($request));
     $domain = AstrX\Config\ConfigDomainResolver::declaredOn(ZkpService::class);
     check('config is explicitly loaded from User.config.php', count($domain) === 1 && $domain[0]->section === 'ZkpService' && $domain[0]->fileBaseName() === 'User');
     check('feature defaults off', $zkp->origin() === null);
@@ -116,11 +124,20 @@ try {
     check('configured origin works', $zkp->origin() === 'https://blackhost.xyz');
     check('admin readiness checks the selected origin and both tables', $zkp->configurationStatus() === 'ready');
     $_SERVER['SERVER_PORT'] = 80;
-    $proxied = new ZkpService($challenges, Request::fromGlobals()->unwrap());
+    $proxiedRequest = Request::fromGlobals()->unwrap();
+    $proxied = new ZkpService($challenges, $proxiedRequest, $site($proxiedRequest));
     check('TLS terminator internal port is omitted', $proxied->requestOrigin() === 'https://blackhost.xyz');
     $_SERVER['HTTP_HOST'] = 'blackhost.xyz:80';
-    $explicit = new ZkpService($challenges, Request::fromGlobals()->unwrap());
+    $explicitRequest = Request::fromGlobals()->unwrap();
+    $explicit = new ZkpService($challenges, $explicitRequest, $site($explicitRequest));
     check('explicit public port is retained', $explicit->requestOrigin() === 'https://blackhost.xyz:80');
+    $fallback = new ZkpService($challenges, $request, $site($request, configured: true));
+    $fallback->setEnabled(true);
+    check('with no origin list, keys work on the site\'s addresses (clearnet and onion)',
+        $fallback->origins() === ['https://blackhost.xyz', 'http://' . str_repeat('b', 56) . '.onion']
+        && $fallback->origin() === 'https://blackhost.xyz');
+    $fallback->setOrigins(['https://elsewhere.example']);
+    check('a configured origin list replaces them', $fallback->origin() === null);
     check('admin accepts a canonical onion origin', ZkpService::validOrigin('http://' . str_repeat('a', 56) . '.onion'));
     check('admin rejects an HTTP clearnet origin', !ZkpService::validOrigin('http://example.org'));
     check('admin rejects a URL with a path', !ZkpService::validOrigin('https://example.org/login'));

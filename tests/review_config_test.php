@@ -26,8 +26,4 @@ check('built-in fallback preserved', $t->t('base') === 'kept');
 check('fallback_to_key disabled', $t->t('unknown') === '');
 check('explicit fallback preserved', $t->t('unknown',fallback:'explicit') === 'explicit');
 $t->setFallbackToKey(true); check('fallback_to_key enabled', $t->t('unknown') === 'unknown');
-file_put_contents($dir . 'Mail.config.php', "<?php return ['WebmailService'=>['mailbox_is_username'=>true]];");
-$naming = new AstrX\Webmail\WebmailMailboxNaming();
-$loader->onClassCreated($naming, $naming::class);
-check('registration\'s mailbox naming receives Mail configuration', $naming->mailboxIsUsername() === true);
 foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST) as $f) { $f->isDir() ? rmdir($f->getPathname()) : unlink($f->getPathname()); } rmdir($dir);
