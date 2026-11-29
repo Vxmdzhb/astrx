@@ -43,6 +43,7 @@ return [
 
     // User navbar — account security
     'WORDING_TWOFACTOR.label'             => 'Two-Factor Auth',
+    'WORDING_USER_INVITES.label'          => 'Invitations',
 
     // Admin navbar — transparency editors + safety/retention tools
     'WORDING_ADMIN_RETENTION.label'       => 'Retention',

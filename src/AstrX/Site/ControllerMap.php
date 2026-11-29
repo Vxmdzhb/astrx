@@ -49,6 +49,7 @@ final class ControllerMap
         'user_home'     => \AstrX\User\Controller\UserHomeController::class,
         'user_settings' => \AstrX\User\Controller\UserSettingsController::class,
         'zkp_client'    => \AstrX\User\Controller\ZkpClientController::class,
+        'user_invites'  => \AstrX\User\Controller\UserInvitesController::class,
         // Admin shell and site-wide settings
         'admin'                => \AstrX\Admin\Controller\AdminController::class,
         'admin_audit_log'      => \AstrX\Admin\Controller\AdminAuditLogController::class,
