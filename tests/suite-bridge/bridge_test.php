@@ -143,6 +143,37 @@ namespace {
         eq('malicious snippet cleaned',    $r1['snippet'], 'steal()plain');
         noMarkup('malicious snippet', $r1['snippet']);
 
+        // ---- 1b. site report and cached text ---------------------------------
+        echo "[websearch] site report and cached text\n";
+        $site = $web->site('Example.com');
+        eq('site: found', [$site['ok'], $site['found'], $site['host'], $site['pages']], [true, true, 'example.com', 12]);
+        eq('site: authority clamped to 0..1', $site['authority'], 1.0);
+        eq('site: a javascript: page dropped, title stripped of tags', array_column($site['top_pages'], 'title'), ['xA']);
+        eq('site: a malformed host dropped, case folded', [array_column($site['linked_from'], 'host'), array_column($site['links_to'], 'host')],
+            [['b.example'], ['c.example']]);
+        noMarkup('site: language', $site['languages'][0]['lang']);
+        eq('site: unknown host is "not found", not "down"', [$web->site('nope.example')['ok'], $web->site('nope.example')['found']], [true, false]);
+        eq('site: a malformed host is refused before any request', $web->site('a b/../c')['found'], false);
+        $cached = $web->cached('https://example.com/a');
+        eq('cached: found, title decoded', [$cached['found'], $cached['title']], [true, 'A & B']);
+        eq('cached: markup and controls dropped, paragraphs kept', $cached['text'], "First line steal()\n\nSecond");
+        eq('cached: truncated passed on', $cached['truncated'], true);
+        eq('cached: a javascript: URL is refused', $web->cached('javascript:alert(1)')['found'], false);
+        eq('cached: unknown page is "not found"', [$web->cached('https://example.com/zz')['ok'], $web->cached('https://example.com/zz')['found']], [true, false]);
+
+        // ---- 1c. seeding and explore ----------------------------------------
+        echo "[websearch] seeding and explore\n";
+        $seeded = $web->seed(['https://small.example/', 'ftp://x/']);
+        eq('seed: POST answered, lists kept, markup stripped', [$seeded['ok'], $seeded['queued'], $seeded['refused']],
+            [true, ['https://small.example/'], ['ftp://x/']]);
+        eq('seed: nothing to send is fine and sends nothing', $web->seed([]), ['ok' => true, 'queued' => [], 'known' => [], 'refused' => []]);
+        $ex = $web->explore(5, 42);
+        eq('explore: a javascript: page and a malformed host dropped, title cleaned',
+            [$ex['ok'], array_column($ex['sites'], 'host'), $ex['sites'][0]['title']], [true, ['small.example'], 'Small site']);
+        $downCfg = new WebSearchConfig();
+        $downCfg->setBaseUrl('http://127.0.0.1:1');
+        eq('seed: engine down is ok=false', (new WebSearchClient($downCfg))->seed(['https://a.example/'])['ok'], false);
+
         // ---- 2. onion client (reads snippet + per_page) ----------------------
         echo "[onionsearch] live backend\n";
         $oc = new OnionSearchConfig();

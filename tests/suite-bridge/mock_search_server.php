@@ -19,6 +19,59 @@ if ($path === '/healthz') {
     return true;
 }
 
+// The clear-web engine's site report and cached text: hostile on purpose.
+if ($path === '/api/site') {
+    header('Content-Type: application/json');
+    if (($_GET['host'] ?? '') !== 'example.com') {
+        http_response_code(404);
+        echo '{"error":"not indexed"}';
+        return true;
+    }
+    echo json_encode(['host' => 'example.com', 'pages' => 12, 'first_fetched' => 1700000000.5, 'last_fetched' => 1700100000,
+        'authority' => 7.5, 'languages' => [['lang' => 'en<b>', 'count' => 10]],
+        'top_pages' => [['url' => 'https://example.com/a', 'title' => '<script>x</script>A', 'fetched_at' => 1700000000],
+                        ['url' => 'javascript:alert(1)', 'title' => 'evil', 'fetched_at' => 1]],
+        'inbound_links' => 3, 'linked_from' => [['host' => 'b.example', 'count' => 2], ['host' => 'bad host/..', 'count' => 1]],
+        'outbound_links' => 1, 'links_to' => [['host' => 'C.Example', 'count' => 1]], 'partial' => false]);
+    return true;
+}
+if ($path === '/api/seed') {
+    header('Content-Type: application/json');
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+        http_response_code(404);
+        echo '{"error":"not found"}';
+        return true;
+    }
+    parse_str((string) ($_SERVER['QUERY_STRING'] ?? ''), $qs);
+    $raw = $_SERVER['QUERY_STRING'] ?? '';
+    preg_match_all('/(?:^|&)url=([^&]*)/', $raw, $mm);
+    $urls = array_map('rawurldecode', $mm[1]);
+    $queued = array_values(array_filter($urls, static fn($u) => str_starts_with($u, 'http')));
+    $refused = array_values(array_diff($urls, $queued));
+    echo json_encode(['queued' => $queued, 'known' => [], 'refused' => array_map(static fn($u) => "<b>{$u}</b>", $refused)]);
+    return true;
+}
+if ($path === '/api/explore') {
+    header('Content-Type: application/json');
+    echo json_encode(['seed' => (int) ($_GET['seed'] ?? 0), 'sites' => [
+        ['host' => 'small.example', 'url' => 'https://small.example/', 'title' => 'Small <i>site</i>', 'description' => 'd', 'pages' => 3, 'quality' => 0.9],
+        ['host' => 'evil.example', 'url' => 'javascript:alert(1)', 'title' => 'x', 'description' => '', 'pages' => 1, 'quality' => 1],
+        ['host' => 'bad host', 'url' => 'https://ok.example/', 'title' => 'x', 'description' => '', 'pages' => 1, 'quality' => null],
+    ]]);
+    return true;
+}
+if ($path === '/api/cached') {
+    header('Content-Type: application/json');
+    if (($_GET['url'] ?? '') !== 'https://example.com/a') {
+        http_response_code(404);
+        echo '{"error":"not indexed"}';
+        return true;
+    }
+    echo json_encode(['url' => 'https://example.com/a', 'title' => 'A &amp; B', 'description' => '',
+        'text' => "First line <script>steal()</script>\u{7}\n\nSecond", 'truncated' => true, 'fetched_at' => 1700000000, 'lang' => 'en']);
+    return true;
+}
+
 if ($path !== '/api/search') {
     http_response_code(404);
     echo 'not found';

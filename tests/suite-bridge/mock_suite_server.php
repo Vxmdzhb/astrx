@@ -162,6 +162,40 @@ if ($path === '/repos.json') {
     ]]);
     return true;
 }
+if ($path === '/site.git/blame.json') {
+    if (($_GET['path'] ?? '') !== 'README.md') {
+        send_json(['error' => 'no such path'], 404);
+        return true;
+    }
+    send_json(['ref' => 'main', 'path' => 'README.md', 'truncated' => false, 'lines' => [
+        ['n' => 1, 'sha' => str_repeat('c', 40), 'short' => 'cccccccc', 'author' => "ann\u{7}", 'ts' => 1700000100, 'text' => "\tindented <b>x</b>\u{1}"],
+        ['n' => 2, 'sha' => 'not-a-sha', 'short' => 'x', 'author' => 'bob', 'ts' => 1, 'text' => 'dropped'],
+        ['n' => 3, 'sha' => str_repeat('d', 40), 'short' => 'dddddddd', 'author' => 'bob', 'ts' => -5, 'text' => '  two spaces'],
+    ]]);
+    return true;
+}
+if ($path === '/site.git/releases.json') {
+    send_json(['releases' => [
+        ['name' => 'v2', 'annotated' => true, 'target' => str_repeat('e', 40), 'ts' => 1700000200, 'author' => 'ann',
+         'subject' => "Two\nlines", 'notes' => "Notes <script>x</script>\n\n- item\u{1}"],
+        ['name' => '--upload-pack=x', 'annotated' => false, 'target' => str_repeat('f', 40), 'ts' => 1, 'author' => 'x', 'subject' => 'evil', 'notes' => ''],
+    ]]);
+    return true;
+}
+if ($path === '/site.git/raw') {
+    if (($_GET['path'] ?? '') !== 'README.md') {
+        send_json(['error' => 'no such path'], 404);
+        return true;
+    }
+    header('Content-Type: text/plain; charset=utf-8');
+    echo "raw bytes\n";
+    return true;
+}
+if ($path === '/site.git/archive') {
+    header('Content-Type: application/gzip');
+    echo gzencode('tar');
+    return true;
+}
 if (preg_match('#^/site\.git/(summary|tree|blob|log|commit)\.json$#', $path, $gm) === 1) {
     $commit = ['sha' => str_repeat('c', 40), 'short' => 'ccccccc', 'author' => 'ann', 'ts' => 1700000100, 'subject' => "Fix <b>it</b>\nnow"];
     switch ($gm[1]) {
