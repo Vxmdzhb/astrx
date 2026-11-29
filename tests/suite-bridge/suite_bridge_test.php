@@ -326,6 +326,21 @@ namespace {
             eq('…with url field',  $recorded['url']    ?? null, $seedUrl);
         }
 
+        echo "[suiteadmin] onion seeds: several at once, counted by outcome\n";
+        $many = $suite->submitOnionSeeds([
+            'http://aaaaaaaaaaaaaaaa.onion/', '  ', 'http://dupdupdupdupdupd.onion/', 'https://example.com/',
+        ]);
+        eq('several: done', $many['status'], 'done');
+        eq('several: queued', $many['ok_count'], 1);
+        eq('several: duplicate', $many['dup'], 1);
+        eq('several: not onion', $many['invalid'], 1);
+        eq('several: not during a crawl', $many['queued_for_crawl'], false);
+        $during = $suite->submitOnionSeeds(['http://crawlcrawlcrawlcr.onion/']);
+        eq('during a crawl: queued, and said so', [$during['ok_count'], $during['queued_for_crawl']], [1, true]);
+        eq('a busy engine', $suite->submitOnionSeeds(['http://busybusybusybusy.onion/'])['status'], 'busy');
+        eq('a full queue', $suite->submitOnionSeeds(['http://fullfullfullfull.onion/'])['status'], 'queue_full');
+        eq('nothing to send', $suite->submitOnionSeeds(['', ' '])['status'], 'empty');
+
         echo "[suiteadmin] onion-seed control: unreachable engine\n";
         $scDead = new SuiteAdminConfig();
         $scDead->setOnioncrawlerBaseUrl('http://127.0.0.1:1');

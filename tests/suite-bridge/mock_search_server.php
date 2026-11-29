@@ -42,6 +42,7 @@ $payload = [
     'page_size' => 10,   // clear-web spelling
     'per_page'  => 10,   // onion spelling
     'total'     => 35,
+    'more'      => false, // onioncrawler: grouped mirrors, no next page
     'results'   => [
         [
             'url'          => 'https://example.com/a',
@@ -49,6 +50,8 @@ $payload = [
             'host'         => 'example.com',
             'snippet_html' => 'an intro <mark>hello</mark> and &lt;script&gt;alert(1)&lt;/script&gt; tail',
             'snippet'      => 'an intro <mark>hello</mark> and &lt;script&gt;alert(1)&lt;/script&gt; tail',
+            // onioncrawler's grouped mirrors: the same page at other addresses.
+            'mirrors'      => ['http://mirror-one.onion/a', 'javascript:alert(1)', '<b>http://two.onion/a</b>', 42],
         ],
         [
             'url'          => 'javascript:alert(document.cookie)',

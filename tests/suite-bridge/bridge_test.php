@@ -155,6 +155,13 @@ namespace {
         eq('snippet cleaned',   $o['results'][0]['snippet'], 'an intro hello and alert(1) tail');
         noMarkup('onion snippet', $o['results'][0]['snippet']);
         eq('js href neutralised', $o['results'][1]['href'], '#');
+        $m = $o['results'][0]['mirrors'];
+        eq('mirrors: each kept, cleaned of markup', array_column($m, 'url'),
+            ['http://mirror-one.onion/a', 'javascript:alert(1)', 'http://two.onion/a', '42']);
+        eq('mirrors: a javascript: mirror gets no link', $m[1]['href'], '#');
+        eq('mirrors: an http mirror keeps its link', $m[0]['href'], 'http://mirror-one.onion/a');
+        eq('no mirrors is an empty list', $o['results'][1]['mirrors'], []);
+        eq('the engine\'s next-page answer is kept', $o['more'], false);
 
         // ---- 3. non-JSON body degrades gracefully ----------------------------
         echo "[websearch] non-JSON body\n";

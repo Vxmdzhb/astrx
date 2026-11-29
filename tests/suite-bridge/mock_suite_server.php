@@ -239,8 +239,16 @@ if ($path === '/add') {
     }
     $raw = file_get_contents('php://input');
     $raw = is_string($raw) ? $raw : '';
-    parse_str($raw, $fields);
-    $url = isset($fields['url']) && is_string($fields['url']) ? $fields['url'] : '';
+    // Repeated url= fields, as onioncrawler reads them (parse_str keeps only
+    // the last one).
+    $urls = [];
+    foreach (explode('&', $raw) as $pair) {
+        [$k, $v] = array_pad(explode('=', $pair, 2), 2, '');
+        if ($k === 'url') {
+            $urls[] = rawurldecode($v);
+        }
+    }
+    $url = $urls[0] ?? '';
 
     // Record what we actually received so the test can assert "posts to /add".
     $log = getenv('MOCK_ADD_LOG');
@@ -252,11 +260,26 @@ if ($path === '/add') {
         ], JSON_UNESCAPED_SLASHES));
     }
 
-    // Mirror submit_many's aggregate-counts shape: one newly-queued seed.
+    // Seeds that make the mock answer like a busy engine.
+    if (str_contains($url, 'busy')) {
+        send_json(['error' => 'store writer unavailable; retry'], 503);
+        return true;
+    }
+    if (str_contains($url, 'full')) {
+        send_json(['error' => 'the seed queue is full until the crawl takes it in; retry later'], 503);
+        return true;
+    }
+    // submit_many's aggregate counts: every seed queued, except one whose URL
+    // says "dup" and one that is not an onion. "crawl" in the first seed
+    // answers as onioncrawler does while a crawl holds the store.
+    $dup = count(array_filter($urls, static fn (string $u): bool => str_contains($u, 'dup')));
+    $bad = count(array_filter($urls, static fn (string $u): bool => !str_contains($u, '.onion')));
     send_json([
-        'ok' => 1, 'dup' => 0, 'not-onion' => 0, 'blocked' => 0,
+        'ok' => count($urls) - $dup - $bad, 'dup' => $dup, 'not-onion' => $bad, 'blocked' => 0,
+        'capped' => 0, 'skipped' => 0,
         'results' => [['status' => 'ok', 'url' => $url]],
-    ]);
+    ] + (str_contains($url, 'crawl') ? ['persisted' => false, 'queued_for_crawl' => true] : []),
+        str_contains($url, 'crawl') ? 202 : 200);
     return true;
 }
 
