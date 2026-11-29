@@ -213,6 +213,15 @@ try {
     check('password path cannot use sentinel', !$users->login('alice',UserService::KEY_ONLY_PASSWORD,false)->isOk());
     check('wrong key cannot authenticate account', !$users->loginWithPublicKey('alice',$p['public_key'],false)->isOk());
     $users->setAllowLoginNonVerified(false);
+    // Signing up with no verification email to wait for: verified from the
+    // first row, so a site that lets in only verified accounts lets it in.
+    $erin = $users->register('erin','a long enough password','a long enough password',null,null,null,null,null,null,
+        verified: true);
+    check('an account with nothing to verify can log in at once on a verified-only site',
+        $erin->isOk() && $users->login('erin','a long enough password',false)->isOk());
+    $fred = $users->register('fred','a long enough password','a long enough password',null,null,null,null,null,null);
+    check('one waiting for its verification email cannot',
+        $fred->isOk() && !$users->login('fred','a long enough password',false)->isOk());
     check('key path keeps verification requirement', !$users->loginWithPublicKey('alice',$key,false)->isOk());
     $repo->setVerified($uid);
     $pdo->exec("UPDATE user SET deletion_mode = 'keep_visible' WHERE username = 'alice'");

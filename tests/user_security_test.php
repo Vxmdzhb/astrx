@@ -283,6 +283,44 @@ namespace {
         && $epochOf($pdo, $hex) === 7,
     );
 
+    // Admin → Users saves the account and its new password in one statement:
+    // a refused password writes nothing, a refused row writes nothing either.
+    echo "
+the admin account editor saves all or nothing
+";
+
+    check('a password the policy refuses is refused before anything is written',
+        $svc4->adminPasswordHash('short', true)->isErr());
+    check('an imported value that is not a hash is refused',
+        $svc4->adminPasswordHash('not a hash', false)->isErr());
+    $imported = password_hash('restored', PASSWORD_ARGON2ID);
+    check('an imported hash is kept as it is',
+        $svc4->adminPasswordHash($imported, false)->valueOr('') === $imported);
+
+    $pdo->exec('ALTER TABLE user ADD COLUMN birth TEXT NULL');
+    $pdo->exec('ALTER TABLE user ADD COLUMN login_attempts INTEGER DEFAULT 3');
+    $pdo->exec('ALTER TABLE user ADD COLUMN login_locked_until INTEGER NULL');
+    $pdo->exec('UPDATE user SET login_locked_until = 4102444800');
+    // Stands in for any constraint the database enforces on the row.
+    $pdo->exec("CREATE TRIGGER no_empty_name BEFORE UPDATE ON user WHEN NEW.username = ''
+                BEGIN SELECT RAISE(ABORT, 'username required'); END");
+    $repo4 = new UserRepository($pdo);
+    $rowOf = static fn (): array => $pdo->query('SELECT * FROM user')->fetchAll(PDO::FETCH_ASSOC) ?: [];
+    $hash  = $svc4->adminPasswordHash('a new operator passphrase', true)->valueOr('');
+    $save  = static fn (string $name): bool => $repo4->adminUpdate(
+        $hex, $name, $hash, null, null, 'Renamed', 0, null, 0, true, false, evictSessions: true,
+    )->isOk();
+
+    $before = $rowOf();
+    check('a row the database refuses changes nothing: not the profile, not the password, not the sessions',
+        !$save('') && $rowOf() === $before);
+    check('an accepted edit saves the profile and the password together', $save('victim')
+        && (string) $pdo->query('SELECT display_name FROM user')->fetchColumn() === 'Renamed'
+        && password_verify('a new operator passphrase', (string) $pdo->query('SELECT password FROM user')->fetchColumn()));
+    check('in the same statement it signs the sessions out', $epochOf($pdo, $hex) === 8);
+    check('and zero failed attempts lifts the lockout',
+        $pdo->query('SELECT login_locked_until FROM user')->fetchColumn() === null);
+
     // ── 7. TOTP secret at rest ──────────────────────────────────────────────
     echo "\nTOTP secret is encrypted at rest\n";
 
