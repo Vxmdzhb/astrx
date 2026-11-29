@@ -39,6 +39,7 @@ return [
     'WORDING_ADMIN_CONFIG_MAIL.label'     => 'Mail',
     'WORDING_ADMIN_AUDIT_LOG.label'       => 'Audit Log',
     'WORDING_ADMIN_INVITES.label'         => 'Invitations',
+    'WORDING_ADMIN_REPORTS.label'         => 'Reports',
     'WORDING_ADMIN_LANGUAGE.label'        => 'Languages',
 
     // User navbar — account security

@@ -11,8 +11,9 @@ declare(strict_types=1);
  *      account invited twice hangs under its first inviter; a deleted account
  *      keeps its place; a cycle in a broken database still shows every account.
  *   3. The chain of inviters above an account.
- *   4. With a database: createForUser() enforces the policy, and eight
- *      requests of one member at once cannot pass the limit together.
+ *   4. With a database: createForUser() enforces the policy (the trust level
+ *      included), codes expire, and eight requests of one member at once
+ *      cannot pass the limit together.
  *
  * Part 4 needs MariaDB/MySQL (ASTRX_TEST_DB_* or DB_*) and works in a scratch
  * database of its own, dropped afterwards; without one it is skipped.
@@ -24,6 +25,7 @@ use AstrX\Config\Config;
 use AstrX\Invite\InviteRepository;
 use AstrX\Invite\InviteService;
 use AstrX\Result\DiagnosticsCollector;
+use AstrX\User\Community\TrustService;
 
 require dirname(__DIR__) . '/src/autoload.php';
 
@@ -130,9 +132,17 @@ if (!extension_loaded('pdo_mysql') || env('DB_USER') === '') {
     $pdo->exec("USE {$scratch}");
     register_shutdown_function(static fn () => $pdo->exec("DROP DATABASE IF EXISTS {$scratch}"));
     $pdo->exec('CREATE TABLE `user` (`id` BINARY(16) NOT NULL PRIMARY KEY, `username` VARCHAR(64) NOT NULL,
+                `type` TINYINT NOT NULL DEFAULT 0, `trust_override` TINYINT NULL,
                 `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, `deleted` TINYINT NOT NULL DEFAULT 0) ENGINE=InnoDB');
+    $pdo->exec('CREATE TABLE `comment` (`id` INT AUTO_INCREMENT PRIMARY KEY, `user_id` BINARY(16) NULL,
+                `hidden` TINYINT NOT NULL DEFAULT 0, `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB');
     $sql = (string) file_get_contents(dirname(__DIR__) . '/vendor/astrx/cms/resources/sql/migrate_zz_invites.sql');
     preg_match('/CREATE TABLE IF NOT EXISTS `invite`.*?;/s', $sql, $m);
+    $pdo->exec($m[0]);
+    $community = (string) file_get_contents(dirname(__DIR__) . '/vendor/astrx/cms/resources/sql/migrate_zzzzzzzzz_community.sql');
+    preg_match('/ALTER TABLE `invite`.*?;/s', $community, $m);
+    $pdo->exec($m[0]);
+    preg_match('/CREATE TABLE IF NOT EXISTS `report`.*?;/s', $community, $m);
     $pdo->exec($m[0]);
     $member = str_repeat('ab', 16);
     $pdo->exec("INSERT INTO `user` (id, username, created_at) VALUES (UNHEX('{$member}'), 'member', NOW() - INTERVAL 30 DAY)");
@@ -152,6 +162,35 @@ if (!extension_loaded('pdo_mysql') || env('DB_USER') === '') {
     check('an unknown account gets nothing', $svc->createForUser(str_repeat('ef', 16), '')->error() === 'error');
     $cool = service(['user_invite_limit' => 0, 'user_invite_cooldown_hours' => 24] + $limited, $pdo);
     check('inside the cooldown it is refused', $cool->createForUser($member, '')->error() === 'cooldown');
+
+    // Trust: a 30-day-old account without comments is level 1 ("Basic").
+    $pdo->exec('DELETE FROM `invite`');
+    $trusting = service(['user_invite_min_trust' => 2] + $limited, $pdo);
+    $level = static fn (): int => (new TrustService($pdo, new Config(new DiagnosticsCollector())))->levelOf($member);
+    check('below the trust level it is refused, with the reason', $trusting->createForUser($member, '', $level())->error() === 'low_trust');
+    check('the standing says so too', $trusting->standingOf($member, $level())->valueOr(['reason' => ''])['reason'] === 'low_trust');
+    check('without a level the trust rule is skipped', $trusting->createForUser($member, '')->isOk());
+    $pdo->exec('DELETE FROM `invite`');
+    $pdo->exec("UPDATE `user` SET `trust_override` = 2 WHERE id = UNHEX('{$member}')");
+    check('an admin\'s fixed level lets it through', $trusting->createForUser($member, '', $level())->isOk());
+    $pdo->exec("UPDATE `user` SET `trust_override` = NULL WHERE id = UNHEX('{$member}')");
+
+    // Expiry: a member's code carries its end; once past, it no longer works.
+    $pdo->exec('DELETE FROM `invite`');
+    $expiring = service(['user_invite_expiry_days' => 14] + $limited, $pdo);
+    $code = (string) $expiring->createForUser($member, '')->valueOr('');
+    $end  = $pdo->query("SELECT TIMESTAMPDIFF(DAY, NOW(), expires_at) FROM `invite`")->fetchColumn();
+    check('a member\'s code expires after the configured days', (int) $end === 13 || (int) $end === 14, var_export($end, true));
+    $repo = new InviteRepository($pdo);
+    check('an unexpired code is valid', $repo->isValid($code)->valueOr(false) === true);
+    $pdo->exec('UPDATE `invite` SET expires_at = NOW() - INTERVAL 1 MINUTE');
+    check('an expired code is not valid', $repo->isValid($code)->valueOr(true) === false);
+    check('an expired code cannot be claimed', $repo->claim($code)->valueOr(true) === false);
+    check('the list says it expired', ($expiring->listForUser($member)->valueOr([])[0]['status'] ?? '') === 'expired');
+    $never = service(['user_invite_expiry_days' => 0] + $limited, $pdo);
+    $pdo->exec('DELETE FROM `invite`');
+    $never->createForUser($member, '');
+    check('0 days: the code never expires', $pdo->query('SELECT expires_at FROM `invite`')->fetchColumn() === null);
 
     // Eight requests at once, a limit of three codes: the row lock makes them
     // count one after the other.

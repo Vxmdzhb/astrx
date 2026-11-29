@@ -273,6 +273,7 @@ final class CommentController extends AbstractController
         $allowReplies  = $canPost && $this->commentService->allowReplies();
         $useIdenticons = $this->avatarService->useIdenticons();
         $profileSlug   = $this->t->t('WORDING_PROFILE', fallback: 'WORDING_PROFILE');
+        $reportSlug    = $this->t->t('WORDING_REPORT', fallback: 'WORDING_REPORT');
 
         // Build reply_to pre-fill URL (strips reply_to, keeps other params)
         $replyToPreFill  = (is_numeric($vq_reply_to = $this->request->query()->get('reply_to')) ? (int)$vq_reply_to : 0);
@@ -326,6 +327,9 @@ final class CommentController extends AbstractController
             // The snapshot [$enriched] is taken by value — any key added after
             // reply_section is assigned will NOT appear inside {{#reply_section}}.
             $enriched['reply_url'] = $pageBase . (str_contains($pageBase, '?') ? '&' : '?') . 'reply_to=' . (is_int($row['id']) ? $row['id'] : 0) . '#comment_form';
+            $enriched['report_url'] = $this->urlGen->toPage($reportSlug, [
+                'type' => 'comment', 'id' => self::mInt($row, 'id', 0), 'back' => $pageBase,
+            ]);
 
             // ── Section wrappers ──────────────────────────────────────────────
             // RULE: no section that reads row fields may be nested inside another.
@@ -341,11 +345,15 @@ final class CommentController extends AbstractController
             $enriched['admin_hide_section']      = ($isAdmin && !$isHidden)    ? [$enriched] : false;
             $enriched['admin_unhide_section']    = ($isAdmin && $isHidden)     ? [$enriched] : false;
             $enriched['admin_delete_section']    = $isAdmin                    ? [$enriched] : false;
-            // Report it to the moderators (Admin > Comments, "flagged"), unless
-            // it is your own. Shown whether or not someone already did, which
-            // would otherwise leak the moderation state.
+            // Report it to the moderators, unless it is your own. Members get
+            // the report form (Admin > Reports, with a reason); guests the
+            // one-click flag (Admin > Comments, "flagged"). Shown whether or
+            // not someone already did, which would otherwise leak the
+            // moderation state.
             $ownComment = $this->session->isLoggedIn() && self::mStr($row, 'user_id', '') === $this->session->userId();
-            $enriched['flag_section'] = ($canFlag && !$ownComment) ? [$enriched] : false;
+            $member = $this->session->isLoggedIn();
+            $enriched['flag_section']   = ($canFlag && !$member && !$ownComment) ? [$enriched] : false;
+            $enriched['report_section'] = ($member && !$ownComment) ? [$enriched] : false;
 
             // close_divs_html: closes outer comment div(s) to produce nesting
             $d  = self::mInt($row, 'depth', 0);
@@ -460,6 +468,7 @@ final class CommentController extends AbstractController
         $this->ctx->set('comment_btn_cancel_reply',   $this->t->t('comment.btn.cancel_reply'));
         $this->ctx->set('comment_btn_hide',           $this->t->t('comment.btn.hide'));
         $this->ctx->set('comment_btn_flag',           $this->t->t('comment.btn.flag'));
+        $this->ctx->set('comment_btn_report',         $this->t->t('comment.btn.report'));
         $this->ctx->set('comment_btn_unhide',         $this->t->t('comment.btn.unhide'));
         $this->ctx->set('comment_btn_delete',         $this->t->t('comment.btn.delete'));
         $this->ctx->set('comment_word_older',         $this->t->t('comment.word.older'));

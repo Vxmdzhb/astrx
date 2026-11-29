@@ -38,6 +38,7 @@ return [
     // Navbar utente — sicurezza account
     'WORDING_TWOFACTOR.label'             => 'Due Fattori',
     'WORDING_USER_INVITES.label'          => 'Inviti',
+    'WORDING_ADMIN_REPORTS.label'         => 'Segnalazioni',
 
     // Navbar admin — editor trasparenza + strumenti di sicurezza/conservazione
     'WORDING_ADMIN_RETENTION.label'       => 'Conservazione',

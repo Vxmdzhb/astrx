@@ -50,6 +50,7 @@ final class ControllerMap
         'user_settings' => \AstrX\User\Controller\UserSettingsController::class,
         'zkp_client'    => \AstrX\User\Controller\ZkpClientController::class,
         'user_invites'  => \AstrX\User\Controller\UserInvitesController::class,
+        'report'        => \AstrX\Comment\Controller\ReportController::class,
         // Admin shell and site-wide settings
         'admin'                => \AstrX\Admin\Controller\AdminController::class,
         'admin_audit_log'      => \AstrX\Admin\Controller\AdminAuditLogController::class,
@@ -59,6 +60,7 @@ final class ControllerMap
         'admin_config_mail'    => \AstrX\Admin\Controller\AdminConfigMailController::class,
         'admin_config_system'  => \AstrX\Admin\Controller\AdminConfigSystemController::class,
         'admin_invites'        => \AstrX\Admin\Controller\AdminInvitesController::class,
+        'admin_reports'        => \AstrX\Comment\Controller\AdminReportsController::class,
         'admin_language'       => \AstrX\Admin\Controller\AdminLanguageController::class,
         'admin_navbar'         => \AstrX\Admin\Controller\AdminNavbarController::class,
         'admin_notes'          => \AstrX\Admin\Controller\AdminNotesController::class,
