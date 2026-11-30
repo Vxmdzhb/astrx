@@ -60,6 +60,7 @@ const RAW_ALLOWLIST = [
     'sid_input'                  => 'DefaultTemplateContext builds this <input> and htmlspecialchars() both the name and the session id.',
     'css'                        => 'ThemeService stylesheet text inlined into <style>; a theme file is operator-installed, not user input.',
     'chat_css'                   => 'ChatStyles::shellCss() — a PHP constant, no runtime input at all.',
+    'color_picker_css'           => 'ChatStyles::pickerCss() — built from the fixed palette and constants, no runtime input.',
     'comments_html'              => 'The comments partial, already rendered by TemplateEngine with its own escaping.',
     'close_divs_html'            => 'CommentController: str_repeat("</div>", $depth) — a bounded integer, no text.',
     'comments_base_query_inputs' => 'DefaultTemplateContext builds these hidden <input>s and escapes every value.',
