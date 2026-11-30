@@ -142,6 +142,11 @@ namespace {
         eq('javascript: href neutralised', $r1['href'], '#');
         eq('malicious snippet cleaned',    $r1['snippet'], 'steal()plain');
         noMarkup('malicious snippet', $r1['snippet']);
+        eq('a peer\'s page says which peer, cleaned', [$r0['peer'], $r1['peer']], ['', 'Peer One']);
+        $x = $web->exchange();
+        eq('exchange: the public key', [$x['ok'], $x['publishing'], $x['key'], $x['pulling']], [true, true, str_repeat('ab', 32), true]);
+        eq('exchange: peers with a good key, cleaned', array_map(static fn (array $p): array => [$p['name'], $p['docs'], $p['last_error']], $x['peers']),
+            [['Peer One', 12, ''], ['Two', 0, 'HTTP 503']]);
 
         // ---- 1b. site report and cached text ---------------------------------
         echo "[websearch] site report and cached text\n";

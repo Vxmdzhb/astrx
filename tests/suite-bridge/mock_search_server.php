@@ -60,6 +60,17 @@ if ($path === '/api/explore') {
     ]]);
     return true;
 }
+if ($path === '/api/exchange/status') {
+    header('Content-Type: application/json');
+    echo json_encode(['publishing' => true, 'key' => str_repeat('ab', 32), 'pulling' => true, 'peers' => [
+        ['name' => 'Peer <i>One</i>', 'key' => str_repeat('cd', 32), 'url' => 'http://peerone.onion', 'docs' => 12,
+         'last_try' => 1700000100, 'last_ok' => 1700000000, 'last_error' => ''],
+        ['name' => 'bad key', 'key' => 'nothex', 'url' => 'x'],
+        ['name' => 'Two', 'key' => str_repeat('ef', 32), 'url' => 'http://two.onion', 'docs' => -3,
+         'last_try' => 5, 'last_ok' => 0, 'last_error' => 'HTTP <b>503</b>'],
+    ]]);
+    return true;
+}
 if ($path === '/api/cached') {
     header('Content-Type: application/json');
     if (($_GET['url'] ?? '') !== 'https://example.com/a') {
@@ -117,6 +128,8 @@ $payload = [
             'host'         => 'evil',
             'snippet_html' => '<script>steal()</script>plain',
             'snippet'      => '<script>steal()</script>plain',
+            // a page a trusted peer crawled (websearch's index exchange)
+            'peer'         => '<b>Peer</b> One',
         ],
     ],
 ];
