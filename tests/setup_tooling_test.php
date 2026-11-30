@@ -279,7 +279,7 @@ foreach (['blocklist'     => ['migrate_zzzzz_blocklist_pages.sql'],
           'suiteadmin'    => ['migrate_zzzzz_suiteadmin_pages.sql'],
           'torrentsearch' => ['migrate_zzzzz_torrentsearch_pages.sql'],
           'websearch'     => ['migrate_zzzzz_websearch_pages.sql', 'migrate_zzzzzz_websearch_personal.sql'],
-          'gitbrowse'     => ['migrate_zzzzz_gitbrowse_pages.sql', 'migrate_zzzzzz_gitbrowse_admin.sql', 'migrate_zzzzzzz_gitbrowse_forge.sql'],
+          'gitbrowse'     => ['migrate_zzzzz_gitbrowse_pages.sql', 'migrate_zzzzzz_gitbrowse_admin.sql', 'migrate_zzzzzzz_gitbrowse_forge.sql', 'migrate_zzzzzzzz_gitbrowse_patches.sql'],
          ] as $module => $expected) {
     $got = migrationsFor($module);
     sort($got);

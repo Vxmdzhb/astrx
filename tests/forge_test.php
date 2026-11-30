@@ -69,7 +69,7 @@ final class FakeAdmin extends ForgeAdminClient
 
     public function __construct() {}
 
-    public function call(string $op, array $form): array
+    public function call(string $op, array $form, int $maxBytes = 65536, int $timeout = 0): array
     {
         $this->calls[] = [$op, $form];
         return $this->answers[$op] ?? ['ok' => true, 'status' => 200, 'error' => '', 'data' => []];
