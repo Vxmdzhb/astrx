@@ -18,6 +18,9 @@ declare(strict_types=1);
  *   onioncrawler control :
  *               POST /add         (records method/path/url to $MOCK_ADD_LOG and
  *                                   returns the submit_many counts JSON)
+ *               GET /api/mirrors, GET /api/mirror-sets, POST /purge-set, POST /purge,
+ *               POST /mirrors/pin (mirror sets; the POSTs need the Bearer
+ *                                   token "mirror-token-0123456789")
  */
 
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
@@ -318,6 +321,59 @@ if ($path === '/add') {
 }
 
 // ── blocklist control: onioncrawler POST /blocklist, torrentds POST /api/block ─
+// ── onion mirror sets ───────────────────────────────────────────────────────
+$MA = str_repeat('a', 56) . '.onion';
+$MB = str_repeat('b', 56) . '.onion';
+$MD = str_repeat('d', 56) . '.onion';
+$mirrorSet = [
+    'primary' => $MB, 'declared' => true, 'pinned' => false, 'contested' => false, 'clones' => 1,
+    'members' => [
+        ['host' => $MB, 'status' => 'primary', 'up' => true, 'last_ok' => 1700000000.5, 'listed_by' => 1, 'publishes_list' => true],
+        ['host' => $MA, 'status' => 'mirror', 'up' => false, 'last_ok' => null, 'listed_by' => 1, 'publishes_list' => true, 'pinned' => true],
+        ['host' => $MD, 'status' => 'clone', 'up' => true, 'last_ok' => 1700000100, 'listed_by' => 0, 'publishes_list' => false],
+        // hostile rows: dropped by the client
+        ['host' => '<b>x</b>.onion', 'status' => 'mirror', 'up' => true],
+        ['host' => $MA, 'status' => 'boss'],
+        'junk',
+    ],
+];
+if ($path === '/api/mirrors') {
+    $host = isset($_GET['host']) && is_string($_GET['host']) ? $_GET['host'] : '';
+    send_json(['host' => $host, 'set' => in_array($host, [$MA, $MB, $MD], true) ? $mirrorSet : null, 'mirrors_txt' => null]);
+    return true;
+}
+if ($path === '/api/mirror-sets') {
+    $filter = $_GET['filter'] ?? '';
+    send_json($filter === 'contested' ? ['total' => 0, 'sets' => []] : ['total' => 1, 'sets' => [$mirrorSet, ['members' => []]]]);
+    return true;
+}
+if ($path === '/purge-set' || $path === '/purge' || $path === '/mirrors/pin') {
+    $authHdr = isset($_SERVER['HTTP_AUTHORIZATION']) && is_string($_SERVER['HTTP_AUTHORIZATION']) ? $_SERVER['HTTP_AUTHORIZATION'] : '';
+    if ($method !== 'POST' || $authHdr !== 'Bearer mirror-token-0123456789') {
+        send_json(['error' => 'unauthorized'], 401);
+        return true;
+    }
+    $raw = file_get_contents('php://input');
+    parse_str(is_string($raw) ? $raw : '', $fields);
+    $log = getenv('MOCK_MIRROR_LOG');
+    if (is_string($log) && $log !== '') {
+        @file_put_contents($log, json_encode(['path' => $path, 'fields' => $fields], JSON_UNESCAPED_SLASHES));
+    }
+    if ($path === '/mirrors/pin') {
+        send_json(['host' => $fields['host'] ?? '', 'pinned' => ($fields['pin'] ?? '') === '1', 'set' => $mirrorSet, 'committed' => true]);
+        return true;
+    }
+    if ($path === '/purge') {
+        send_json(['purged' => [['host' => $fields['host'] ?? '', 'pages_removed' => 2]], 'committed' => true]);
+        return true;
+    }
+    send_json(['purged' => [
+        ['host' => $MB, 'pages_removed' => 7], ['host' => $MA, 'pages_removed' => 0],
+        ['host' => $MD, 'pages_removed' => 2], ['host' => 'evil<script>', 'pages_removed' => 99],
+    ], 'committed' => true]);
+    return true;
+}
+
 if ($path === '/blocklist' || $path === '/api/block') {
     if ($method !== 'POST') {
         send_json(['error' => 'method not allowed'], 405);

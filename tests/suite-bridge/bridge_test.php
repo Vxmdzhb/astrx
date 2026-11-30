@@ -193,6 +193,14 @@ namespace {
         eq('mirrors: an http mirror keeps its link', $m[0]['href'], 'http://mirror-one.onion/a');
         eq('no mirrors is an empty list', $o['results'][1]['mirrors'], []);
         eq('the engine\'s next-page answer is kept', $o['more'], false);
+        eq('mirror set: a listed address says so', [$o['results'][0]['status'], $o['results'][0]['mirror_of']], ['primary', '']);
+        eq('mirror set: unlisted copies are text only, cleaned', $o['results'][0]['clones'],
+            [['url' => 'http://clone.onion/a'], ['url' => 'javascript:alert(2)']]);
+        eq('mirror set: a clone names the site it copies, lowercased',
+            [$o['results'][2]['status'], $o['results'][2]['mirror_of']], ['clone', str_repeat('a', 56) . '.onion']);
+        eq('mirror set: an unknown status and a non-onion site are dropped',
+            [$o['results'][3]['status'], $o['results'][3]['mirror_of'], $o['results'][3]['clones']], ['', '', []]);
+        eq('mirror set: an older engine says nothing', [$o['results'][1]['status'], $o['results'][1]['clones']], ['', []]);
 
         // ---- 3. non-JSON body degrades gracefully ----------------------------
         echo "[websearch] non-JSON body\n";

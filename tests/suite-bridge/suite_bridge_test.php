@@ -118,6 +118,8 @@ namespace {
     $addLog  = tempnam(sys_get_temp_dir(), 'astrx_add_');
     if (!is_string($addLog)) { fwrite(STDERR, "tempnam failed\n"); exit(2); }
     @unlink($addLog);
+    $mirrorLog = tempnam(sys_get_temp_dir(), 'astrx_mirror_');
+    if (!is_string($mirrorLog)) { fwrite(STDERR, "tempnam failed\n"); exit(2); }
     $blockLog = tempnam(sys_get_temp_dir(), 'astrx_block_');
     if (!is_string($blockLog)) { fwrite(STDERR, "tempnam failed\n"); exit(2); }
     @unlink($blockLog);
@@ -126,6 +128,7 @@ namespace {
     $env = getenv();
     if (!is_array($env)) { $env = []; }
     $env['MOCK_ADD_LOG']     = $addLog;
+    $env['MOCK_MIRROR_LOG']  = $mirrorLog;
     $env['MOCK_BLOCK_LOG']   = $blockLog;
     $env['MOCK_ADMIN_TOKEN'] = $ADMIN_TOKEN;
 
@@ -340,6 +343,49 @@ namespace {
         eq('a busy engine', $suite->submitOnionSeeds(['http://busybusybusybusy.onion/'])['status'], 'busy');
         eq('a full queue', $suite->submitOnionSeeds(['http://fullfullfullfull.onion/'])['status'], 'queue_full');
         eq('nothing to send', $suite->submitOnionSeeds(['', ' '])['status'], 'empty');
+
+        echo "[suiteadmin] onion mirror sets\n";
+        $MA = str_repeat('a', 56) . '.onion';
+        $MB = str_repeat('b', 56) . '.onion';
+        $MD = str_repeat('d', 56) . '.onion';
+        eq('onionHost: a URL, upper case, a port', SuiteAdminClient::onionHost('  HTTP://' . strtoupper($MA) . ':80/x '), $MA);
+        eq('onionHost: not v3', [SuiteAdminClient::onionHost('abcdefghijklmnop.onion'), SuiteAdminClient::onionHost('example.com')], [null, null]);
+        $set = $suite->mirrorSet('http://' . $MD . '/');
+        check('mirrorSet: found', $set['ok'] && $set['set'] !== null);
+        if ($set['set'] !== null) {
+            eq('mirrorSet: hostile rows dropped', array_column($set['set']['members'], 'host'), [$MB, $MA, $MD]);
+            eq('mirrorSet: statuses and times', [array_column($set['set']['members'], 'status'), $set['set']['members'][0]['last_ok'], $set['set']['members'][1]['last_ok']],
+                [['primary', 'mirror', 'clone'], 1700000000, null]);
+            eq('mirrorSet: pinned', array_column($set['set']['members'], 'pinned'), [false, true, false]);
+            eq('mirrorSet: the set', [$set['set']['primary'], $set['set']['declared'], $set['set']['clones']], [$MB, true, 1]);
+        }
+        eq('mirrorSet: a host in no set', $suite->mirrorSet(str_repeat('e', 56) . '.onion'), ['ok' => true, 'set' => null]);
+        eq('mirrorSet: not an onion is not asked', $suite->mirrorSet('example.com')['ok'], false);
+        $list = $suite->mirrorSets('clones');
+        eq('mirrorSets: an empty set dropped', [$list['ok'], $list['total'], count($list['sets'])], [true, 1, 1]);
+        eq('mirrorSets: contested', $suite->mirrorSets('contested')['total'], 0);
+        eq('purge without a token', $suite->purgeMirrorSet($MA)['status'], 'no_token');
+        $scTok = new SuiteAdminConfig();
+        $scTok->setOnioncrawlerBaseUrl($mockBase);
+        $scTok->setOnioncrawlerAdminToken('wrong-token-0123456789');
+        eq('purge with a wrong token', (new SuiteAdminClient($scTok))->purgeMirrorSet($MA)['status'], 'forbidden');
+        $scTok->setOnioncrawlerAdminToken(' mirror-token-0123456789 ');
+        $tokClient = new SuiteAdminClient($scTok);
+        eq('purge an invalid host', $tokClient->purgeMirrorSet('x.onion')['status'], 'invalid');
+        $purged = $tokClient->purgeMirrorSet(strtoupper($MD));
+        eq('purge: hosts and pages, hostile host dropped', $purged, ['status' => 'done', 'hosts' => [$MB, $MA, $MD], 'pages' => 9]);
+        $sent = json_decode((string) @file_get_contents($mirrorLog), true);
+        eq('purge: the host sent, normalised', $sent, ['path' => '/purge-set', 'fields' => ['host' => $MD]]);
+        eq('purge one address', $tokClient->purgeHost('http://' . $MD . '/x'), ['status' => 'done', 'hosts' => [$MD], 'pages' => 2]);
+        $sent = json_decode((string) @file_get_contents($mirrorLog), true);
+        eq('purge one address: sent to /purge', $sent, ['path' => '/purge', 'fields' => ['host' => $MD]]);
+        eq('pin', $tokClient->pinMirrorRoot($MA, true), 'done');
+        $sent = json_decode((string) @file_get_contents($mirrorLog), true);
+        eq('pin: host and flag sent', $sent, ['path' => '/mirrors/pin', 'fields' => ['host' => $MA, 'pin' => '1']]);
+        $scDeadTok = new SuiteAdminConfig();
+        $scDeadTok->setOnioncrawlerBaseUrl('http://127.0.0.1:1');
+        $scDeadTok->setOnioncrawlerAdminToken('mirror-token-0123456789');
+        eq('pin: engine down', (new SuiteAdminClient($scDeadTok))->pinMirrorRoot($MA, false), 'unreachable');
 
         echo "[suiteadmin] onion-seed control: unreachable engine\n";
         $scDead = new SuiteAdminConfig();
@@ -605,6 +651,7 @@ namespace {
         foreach ($pipes as $p) { if (is_resource($p)) { fclose($p); } }
         proc_close($proc);
         if (is_string($addLog)) { @unlink($addLog); }
+        @unlink($mirrorLog);
         if (is_string($blockLog)) { @unlink($blockLog); }
     }
 

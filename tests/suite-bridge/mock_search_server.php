@@ -105,6 +105,11 @@ $payload = [
             'snippet'      => 'an intro <mark>hello</mark> and &lt;script&gt;alert(1)&lt;/script&gt; tail',
             // onioncrawler's grouped mirrors: the same page at other addresses.
             'mirrors'      => ['http://mirror-one.onion/a', 'javascript:alert(1)', '<b>http://two.onion/a</b>', 42],
+            // onioncrawler's mirror sets: listed by the site, with an
+            // unlisted copy filed apart.
+            'mirror_status' => 'primary',
+            'mirror_of'     => null,
+            'clones'        => ['http://clone.onion/a', '<i>javascript:alert(2)</i>'],
         ],
         [
             'url'          => 'javascript:alert(document.cookie)',
@@ -115,6 +120,29 @@ $payload = [
         ],
     ],
 ];
+
+// The onion client asks for grouped mirrors: give it a clone and a result
+// with nonsense in the mirror-set fields as well.
+if (isset($_GET['collapse'])) {
+    array_push($payload['results'],
+        [
+            'url'           => 'http://' . str_repeat('c', 56) . '.onion/login',
+            'title'         => 'Sign in',
+            'host'          => str_repeat('c', 56) . '.onion',
+            'snippet'       => 'sign in',
+            'mirror_status' => 'clone',
+            'mirror_of'     => str_repeat('A', 56) . '.onion',
+        ],
+        [
+            'url'           => 'http://x.onion/',
+            'title'         => 'odd',
+            'host'          => 'x.onion',
+            'snippet'       => '',
+            'mirror_status' => 'boss<script>',
+            'mirror_of'     => 'not an onion',
+        ]
+    );
+}
 
 header('Content-Type: application/json; charset=utf-8');
 echo json_encode($payload, JSON_UNESCAPED_SLASHES);
