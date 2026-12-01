@@ -55,9 +55,12 @@ check('good lines kept, "!" and case dropped', $p['bangs'] === ['ddg' => 'https:
 check('bad lines named by number', $p['bad'] === [5, 6]);
 check('format and parse round-trip', Bangs::parseLines(Bangs::format($p['bangs']))['bangs'] === $p['bangs']);
 $b = new Bangs();
+$numeric = Bangs::parseLines('42 https://x.example/?q={q}');
+$b->setExternal($numeric['bangs']);
+check('a numeric shortcut survives a config reload', $numeric['bad'] === [] && isset($b->external()['42']));
 check('the defaults are all valid', count(array_filter(Bangs::DEFAULTS, [Bangs::class, 'validTemplate'])) === count(Bangs::DEFAULTS));
 $b->setExternal(['ok' => 'https://x.example/?q={q}', 'Bad Name' => 'https://y.example/?q={q}', 'js' => 'javascript:{q}', 7 => 'https://z/{q}']);
-check('the config keeps only valid bangs', $b->external() === ['ok' => 'https://x.example/?q={q}']);
+check('the config keeps only valid bangs', $b->external() === ['ok' => 'https://x.example/?q={q}', 7 => 'https://z/{q}']);
 
 echo "\n" . str_repeat('=', 40) . "\n{$PASS} passed, {$FAIL} failed\n";
 exit($FAIL === 0 ? 0 : 1);

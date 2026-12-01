@@ -126,6 +126,10 @@ check('cookie mode: never reads a sid from the URL', $m->sidCandidate === null &
 check('cookieless API: /en/api/<sid>/main', $m->sidCandidate === $sid && $m->pageToken === 'main');
 
 echo "\n3. Query mode\n";
+foreach (['canary.txt', 'mirrors.txt'] as $name) {
+    [$text] = parse(parser(rewrite: false, base: '/site'), '/site/' . $name);
+    check("fixed resource {$name} works under the site base", $text->pageToken === $name);
+}
 [$m, $req, $cur] = parse(parser(rewrite: false), '/ignored/path', ['lang' => 'it', 'page' => 'news']);
 check('?lang=it&page=news → it, news (the path is ignored)',
     $m->locale === 'it' && $m->pageToken === 'news' && $cur->get('lang') === 'it');

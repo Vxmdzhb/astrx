@@ -275,6 +275,9 @@ if (!extension_loaded('pdo_mysql') || env('DB_USER') === '') {
     check('a general comment', $service->comment($proj, $p, $alice, 'Looks useful.', 2) === '' && $patches->comments($p['id'])[3]['path'] === '');
 
     // Reviews and merging.
+    $admin->answer('patchstate', ['head' => $H1]);
+    check('a mismatched recorded revision cannot be approved', $service->review($proj, $p, $alice, false, 2, 'approve', '') === 'revision');
+    $admin->answer('patchstate', ['head' => $H2]);
     check('the author may not review their own patch', $service->review($proj, $p, $bob, false, 2, 'approve', '') === 'forbidden');
     check('a member who is not the owner may not review', $service->review($proj, $p, $newb, false, 2, 'approve', '') === 'forbidden');
     check('staff may', $service->review($proj, $p, $newb, true, 2, 'changes', 'Please add a test.') === '');

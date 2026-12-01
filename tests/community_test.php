@@ -101,6 +101,7 @@ foreach (['plain words', 'an email me@example.com', 'version 1.2.3', 'https', 'a
 
 // ── 3. Addresses ────────────────────────────────────────────────────────────
 echo "\n3. Addresses\n";
+check('the query-mode entry point is a local return address', ReportService::localPath('index.php?page=news') === 'index.php?page=news');
 check('a path on this site is kept', ReportService::localPath('/en/news?x=1') === '/en/news?x=1');
 foreach (['https://evil.example/', '//evil.example/', '/\\evil.example', 'javascript:alert(1)', "/a\nb", 'relative', ''] as $bad) {
     check('not followed: ' . json_encode($bad), ReportService::localPath($bad) === '');
@@ -146,6 +147,8 @@ if (!extension_loaded('pdo_mysql') || env('DB_USER') === '') {
                 `item_id` INT NULL, `user_id` BINARY(16) NULL, `name` VARCHAR(64) NULL, `email` VARCHAR(255) NULL, `content` TEXT NOT NULL,
                 `reply_to` INT NULL, `hidden` TINYINT NOT NULL DEFAULT 0, `flagged` TINYINT NOT NULL DEFAULT 0,
                 `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB');
+    $pdo->exec('CREATE TABLE page (id INT PRIMARY KEY, url_id VARCHAR(128), i18n TINYINT)');
+    $pdo->exec("INSERT INTO page VALUES (1, 'news', 0)");
     $community = (string) file_get_contents(dirname(__DIR__) . '/vendor/astrx/cms/resources/sql/migrate_zzzzzzzzz_community.sql');
     foreach (['invite_branch_note', 'report'] as $table) {
         preg_match('/CREATE TABLE IF NOT EXISTS `' . $table . '`.*?;/s', $community, $m);
@@ -192,7 +195,7 @@ if (!extension_loaded('pdo_mysql') || env('DB_USER') === '') {
     check('the most reported target comes first, with both reasons', ($top['target_type'] ?? '') === 'comment'
         && ($top['reports'] ?? 0) === 2 && ($top['reasons'] ?? []) === ['abuse', 'spam'], json_encode($top));
     check('it names the owner and both reporters', ($top['owner_name'] ?? '') === 'bob' && ($top['reporters'] ?? []) === ['alice', 'carol']);
-    check('only the on-site `back` was kept', ($top['url'] ?? '') === '/en/news');
+    check('a local report keeps only its canonical page identity', ($top['url'] ?? null) === '' && ($top['page_slug'] ?? '') === 'news');
     check('the comment\'s text is quoted', ($top['excerpt'] ?? '') === 'buy cheap pills');
     $result = array_values(array_filter($queue, static fn ($q) => $q['target_type'] === 'result'))[0] ?? [];
     check('a result is stored by its address\'s hash, with its title',

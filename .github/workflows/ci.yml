@@ -140,6 +140,23 @@ jobs:
       - name: Schema convergence (a fresh install == an upgraded one)
         run: php tests/schema_convergence_test.php
 
+      - name: Database-backed feature tests
+        env:
+          ASTRX_TEST_DB_HOST: 127.0.0.1
+          ASTRX_TEST_DB_USER: root
+          ASTRX_TEST_DB_PASS: root
+        run: |
+          for suite in community invite forge patches web_personal; do
+            php "tests/${suite}_test.php" | tee /tmp/astrx-feature.log
+            ! grep -qi 'skipped: no database' /tmp/astrx-feature.log || exit 1
+          done
+        shell: bash
+
+      - name: Python ZKP client and SQL tests
+        run: |
+          python3 tests/zkp_client_test.py
+          python3 tests/zkp_sql_test.py
+
       # Steps without a `shell:` key run as `bash -e`, so a failing command in an
       # assignment (`code=$(curl …)`) ends the step before it can print anything.
       # Every curl here is guarded: `|| true` where only the status matters, and
