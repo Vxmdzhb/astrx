@@ -157,12 +157,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/Vxmdzhb/cms.git",
-                "reference": "0116054c9b0a6b547e78a53de2ce46b22ad65a22"
+                "reference": "a9b355c93cdb54db5bda06440884e7370bc5a213"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Vxmdzhb/cms/zipball/0116054c9b0a6b547e78a53de2ce46b22ad65a22",
-                "reference": "0116054c9b0a6b547e78a53de2ce46b22ad65a22",
+                "url": "https://api.github.com/repos/Vxmdzhb/cms/zipball/a9b355c93cdb54db5bda06440884e7370bc5a213",
+                "reference": "a9b355c93cdb54db5bda06440884e7370bc5a213",
                 "shasum": ""
             },
             "require": {
@@ -228,7 +228,7 @@
                 "source": "https://github.com/Vxmdzhb/cms/tree/main",
                 "issues": "https://github.com/Vxmdzhb/cms/issues"
             },
-            "time": "2026-12-01T07:29:37+00:00"
+            "time": "2026-12-03T05:21:20+00:00"
         },
         {
             "name": "astrx/config",

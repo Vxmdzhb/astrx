@@ -189,6 +189,9 @@ if (!extension_loaded('pdo_mysql') || env('DB_USER') === '') {
     check('and a profile', $reports->file($carol, 'user', $bob, 'other', 'spam account')->isOk());
     check('past the daily limit it is refused', $reports->file($carol, 'user', $alice, 'other', '')->error() === 'too_many');
 
+    // On MariaDB 11.4 a numeric id cast to CHAR inherits the connection's
+    // collation, which can differ from report.target_id's utf8mb4_unicode_ci.
+    $pdo->exec("SET collation_connection = 'utf8mb4_general_ci'");
     $queue = $reports->queue('open')->valueOr([]);
     check('the queue has one row per target', count($queue) === 3, (string) count($queue));
     $top = $queue[0] ?? [];
