@@ -47,6 +47,7 @@ return [
     'AstrX\\Module\\' => [__DIR__ . '/../vendor/astrx/module'],
     'AstrX\\Navbar\\' => [__DIR__ . '/../vendor/astrx/cms/Navbar'],
     'AstrX\\News\\' => [__DIR__ . '/../vendor/astrx/cms/News'],
+    'AstrX\\OAuth\\' => [__DIR__ . '/../vendor/astrx/cms/OAuth'],
     'AstrX\\OnionSearch\\' => [__DIR__ . '/../vendor/astrx/module-onionsearch'],
     'AstrX\\Page\\' => [__DIR__ . '/../vendor/astrx/cms/Page'],
     'AstrX\\Pagination\\' => [__DIR__ . '/../vendor/astrx/pagination'],

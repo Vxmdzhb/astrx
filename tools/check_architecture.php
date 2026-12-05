@@ -59,7 +59,7 @@ const LAYERS = [
         'Template', 'Session', 'Csrf', 'Module', 'Pagination', 'Kernel',
     ],
     'library'     => ['Database', 'Image', 'Auth', 'Api', 'Captcha', 'Identicon', 'Mail'],
-    'feature'     => ['User', 'Admin', 'Page', 'Navbar', 'Theme', 'Comment', 'News', 'Invite', 'Retention'],
+    'feature'     => ['User', 'Admin', 'Page', 'Navbar', 'Theme', 'Comment', 'News', 'Invite', 'OAuth', 'Retention'],
     'application' => ['Site', 'ContentManager', 'Prelude', 'ApplicationContainer', 'ApplicationPolicies', 'ApplicationPermissions', 'ApplicationModules'],
 ];
 

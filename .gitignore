@@ -30,11 +30,14 @@
 #   PDO.config.php           → database credentials
 #   .server_secret_generated → auto-generated session key (HKDF root)
 #   .setup_complete          → install-lock timestamp
+#   OAuth.config.php         → the secret the mail server checks mail apps'
+#                              tokens with (cms ships the defaults)
 # Session.config.php stays tracked, but its `server_secret` must be ''.
 # ─────────────────────────────────────────────────────────────
 /resources/config/PDO.config.php
 /resources/config/.server_secret_generated
 /resources/config/.setup_complete
+/resources/config/OAuth.config.php
 
 # ─────────────────────────────────────────────────────────────
 # Editor & OS cruft

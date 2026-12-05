@@ -51,6 +51,13 @@ final class ControllerMap
         'zkp_client'    => \AstrX\User\Controller\ZkpClientController::class,
         'user_invites'  => \AstrX\User\Controller\UserInvitesController::class,
         'report'        => \AstrX\Comment\Controller\ReportController::class,
+        // OAuth for mail apps
+        'mail_apps'        => \AstrX\OAuth\Controller\MailAppsController::class,
+        'oauth_authorize'  => \AstrX\OAuth\Controller\OAuthAuthorizeController::class,
+        'oauth_token'      => \AstrX\OAuth\Controller\OAuthTokenController::class,
+        'oauth_introspect' => \AstrX\OAuth\Controller\OAuthIntrospectController::class,
+        'oauth_revoke'     => \AstrX\OAuth\Controller\OAuthRevokeController::class,
+        'oauth_metadata'   => \AstrX\OAuth\Controller\OAuthMetadataController::class,
         // Admin shell and site-wide settings
         'admin'                => \AstrX\Admin\Controller\AdminController::class,
         'admin_audit_log'      => \AstrX\Admin\Controller\AdminAuditLogController::class,
@@ -63,6 +70,7 @@ final class ControllerMap
         'admin_reports'        => \AstrX\Comment\Controller\AdminReportsController::class,
         'admin_language'       => \AstrX\Admin\Controller\AdminLanguageController::class,
         'admin_navbar'         => \AstrX\Admin\Controller\AdminNavbarController::class,
+        'admin_oauth'          => \AstrX\OAuth\Controller\AdminOAuthController::class,
         'admin_notes'          => \AstrX\Admin\Controller\AdminNotesController::class,
         'admin_pages'          => \AstrX\Admin\Controller\AdminPagesController::class,
         'admin_panic'          => \AstrX\Admin\Controller\AdminPanicController::class,
