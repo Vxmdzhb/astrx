@@ -77,6 +77,9 @@ return [
                 'chat.delete.any',
                 'chat.pm',
                 'chat.moderate',
+                // Report a message to the moderators' queue. Only staff by
+                // default: add it to USER (or GUEST) to let everyone report.
+                'chat.report',
                 // Imageboard
                 'board.view',
                 'board.post',

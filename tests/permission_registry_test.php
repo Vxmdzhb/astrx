@@ -77,6 +77,7 @@ const LEGACY_IDS = [
     'chat.moderate',
     'chat.pm',
     'chat.post',
+    'chat.report',
     'chat.view',
     'comment.delete.any',
     'comment.delete.own',
