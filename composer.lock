@@ -1535,12 +1535,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/Vxmdzhb/module-tipline.git",
-                "reference": "8dbf6011f2255b48a33f19dd689f251ba67f720e"
+                "reference": "81206f634b1eac6416876c36e6ca4f00d38dafb7"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Vxmdzhb/module-tipline/zipball/8dbf6011f2255b48a33f19dd689f251ba67f720e",
-                "reference": "8dbf6011f2255b48a33f19dd689f251ba67f720e",
+                "url": "https://api.github.com/repos/Vxmdzhb/module-tipline/zipball/81206f634b1eac6416876c36e6ca4f00d38dafb7",
+                "reference": "81206f634b1eac6416876c36e6ca4f00d38dafb7",
                 "shasum": ""
             },
             "require": {
@@ -1586,7 +1586,7 @@
                 "source": "https://github.com/Vxmdzhb/module-tipline/tree/main",
                 "issues": "https://github.com/Vxmdzhb/module-tipline/issues"
             },
-            "time": "2026-11-28T23:17:00+00:00"
+            "time": "2026-12-05T16:31:03+00:00"
         },
         {
             "name": "astrx/module-torrentsearch",

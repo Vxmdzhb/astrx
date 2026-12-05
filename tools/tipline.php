@@ -9,17 +9,11 @@ declare(strict_types=1);
  * and run it there, so the tip-line SECRET key never has to exist on the public
  * server (whose compromise is exactly what the sealed-box design defends against).
  *
- *   keygen                       Generate a fresh sealed-box keypair. Paste the
- *                                printed PUBLIC key into admin → Tip line; keep
- *                                the SECRET key offline.
- *   decrypt <secret-key-file>    Read base64 ciphertext lines on stdin (one sealed
- *                                tip per line, as shown in the admin queue) and
- *                                print each decrypted message. The secret key is
- *                                read from the given file (base64), never echoed.
+ * On the operator's computer:
+ *   (umask 077; php tools/tipline.php keygen > keys.txt)
+ *   php tools/tipline.php decrypt keys.txt ~/Downloads/tip-1.b64
  *
- * Example:
- *   php tools/tipline.php keygen > keys.txt         # then split pub/secret
- *   php tools/tipline.php decrypt secret.key < tips.b64
+ * Existing bare base64 secret keys and batches on stdin are also supported.
  */
 
 if (PHP_SAPI !== 'cli') {
@@ -51,7 +45,7 @@ function tl_usage(): void
     tl_out(
         "AstrX tip-line offline helper\n\n" .
         "  php tools/tipline.php keygen\n" .
-        "  php tools/tipline.php decrypt <secret-key-file>   (ciphertext on stdin)\n"
+        "  php tools/tipline.php decrypt <secret-key-file> [downloaded-tip.b64]   (or pipe tips on stdin)\n"
     );
 }
 
@@ -70,24 +64,44 @@ switch ($cmd) {
         exit(0);
 
     case 'decrypt':
+        if (count($argv) > 4) {
+            tl_fail('usage: decrypt <secret-key-file> [downloaded-tip.b64]');
+        }
         $file = $argv[2] ?? '';
         if ($file === '' || !is_file($file) || !is_readable($file)) {
-            tl_fail('provide a readable secret-key file: decrypt <secret-key-file>');
+            tl_fail('first supply the original offline secret-key file, then the downloaded tip: decrypt KEYFILE TIP.b64');
         }
         $raw = file_get_contents($file);
         if ($raw === false) {
             tl_fail('could not read the secret-key file.');
         }
-        $sec = base64_decode(trim($raw), true);
+        // Accept the complete labeled output of keygen as well as a bare secret.
+        if (str_starts_with(trim($raw), '# AstrX tip-line keypair')) {
+            if (!preg_match('/^# SECRET KEY[^\r\n]*\R([^\r\n]+)\s*\z/m', trim($raw), $match)) {
+                tl_fail('keygen file is missing its SECRET KEY line.');
+            }
+            $sec = base64_decode(trim($match[1]), true);
+            unset($match);
+        } else {
+            $sec = base64_decode(trim($raw), true);
+        }
         sodium_memzero($raw); // don't leave the base64 secret lingering in memory
         if ($sec === false || strlen($sec) !== SODIUM_CRYPTO_BOX_SECRETKEYBYTES) {
-            tl_fail('the secret-key file is not a valid base64 sealed-box secret key.');
+            tl_fail('the first file must contain the original tipline secret key or complete keygen output. Put the encrypted tip second: decrypt KEYFILE TIP.b64');
         }
         $pub = sodium_crypto_box_publickey_from_secretkey($sec);
         $kp  = sodium_crypto_box_keypair_from_secretkey_and_publickey($sec, $pub);
 
+        $input = STDIN;
+        if (isset($argv[3])) {
+            if (!is_file($argv[3]) || ($input = @fopen($argv[3], 'rb')) === false) {
+                tl_fail('could not open the downloaded tip file.');
+            }
+        } elseif (stream_isatty(STDIN)) {
+            tl_err("Paste one encrypted tip per line, then press Ctrl-D, or pass its filename after the key.\n");
+        }
         $n = 0; $ok = 0;
-        while (($line = fgets(STDIN)) !== false) {
+        while (($line = fgets($input)) !== false) {
             $line = trim($line);
             if ($line === '') {
                 continue;
@@ -110,13 +124,23 @@ switch ($cmd) {
                 tl_out("----- tip {$n}: FAILED to open (wrong key or corrupt) -----\n");
                 continue;
             }
+            // A submitter controls the plaintext. Do not execute terminal escape sequences.
+            if (stream_isatty(STDOUT)) {
+                $plain = preg_replace('/[\x00-\x08\x0B-\x1F\x7F]/', '?', $plain) ?? '';
+            }
             $ok++;
             tl_out("----- tip {$n} -----\n{$plain}\n\n");
         }
         sodium_memzero($sec);
         sodium_memzero($kp);
+        if (!feof($input)) {
+            tl_fail('could not finish reading the encrypted tips.');
+        }
+        if ($n === 0) {
+            tl_fail('no encrypted tips found in the input.');
+        }
         tl_out("# {$ok}/{$n} decrypted\n");
-        exit(0);
+        exit($ok === $n ? 0 : 1);
 
     case 'help':
     default:
