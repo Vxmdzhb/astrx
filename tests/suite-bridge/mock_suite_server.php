@@ -268,6 +268,23 @@ if (str_starts_with($path, '/api/torrent/')) {
     return true;
 }
 
+// ── torrentds .torrent files: IH1 a real one, IH2 an HTML page ────────────────
+if (str_starts_with($path, '/torrent/')) {
+    global $IH1, $IH2;
+    if ($path === '/torrent/' . $IH1 . '.torrent') {
+        header('Content-Type: application/x-bittorrent');
+        echo 'd8:announce0:4:infod6:lengthi1e4:name4:test12:piece lengthi16384e6:pieces20:' . str_repeat('x', 20) . 'ee';
+        return true;
+    }
+    if ($path === '/torrent/' . $IH2 . '.torrent') {
+        header('Content-Type: text/html');
+        echo '<html><script>alert(1)</script></html>';
+        return true;
+    }
+    send_json(['error' => 'not found'], 404);
+    return true;
+}
+
 // ── onioncrawler control: POST /add ───────────────────────────────────────────
 if ($path === '/add') {
     if ($method !== 'POST') {
@@ -374,6 +391,26 @@ if ($path === '/purge-set' || $path === '/purge' || $path === '/mirrors/pin') {
     return true;
 }
 
+// onioncrawler GET /api/blocklist: the lists, behind the token (Bearer)
+if ($path === '/api/blocklist') {
+    $expected = getenv('MOCK_ADMIN_TOKEN');
+    $expected = is_string($expected) && $expected !== '' ? $expected : 's3cr3t-token';
+    $authHdr  = isset($_SERVER['HTTP_AUTHORIZATION']) && is_string($_SERVER['HTTP_AUTHORIZATION']) ? $_SERVER['HTTP_AUTHORIZATION'] : '';
+    if ($authHdr !== 'Bearer ' . $expected) {
+        send_json(['error' => 'auth required'], 401);
+        return true;
+    }
+    send_json([
+        'host'    => ['editable' => true, 'entries' => [str_repeat('e', 56) . '.onion']],
+        'keyword' => ['editable' => true, 'entries' => ['bad words', '<script>', 42]],
+        'media'   => ['editable' => false, 'entries' => []],
+        'pattern' => ['editable' => true, 'entries' => ['url:/wp-admin/', '(broken']],
+        'pattern_invalid' => [['entry' => '(broken', 'why' => "(broken: a '(' is not closed"], 'junk'],
+        'host_md5_count' => 1234,
+    ]);
+    return true;
+}
+
 if ($path === '/blocklist' || $path === '/api/block') {
     if ($method !== 'POST') {
         send_json(['error' => 'method not allowed'], 405);
@@ -419,7 +456,21 @@ if ($path === '/blocklist' || $path === '/api/block') {
         send_json(['ok' => true, 'status' => 'duplicate', 'kind' => $kind, 'value' => $value]);
         return true;
     }
-    send_json(['ok' => true, 'status' => 'added', 'kind' => $kind, 'value' => $value]);
+    // A pattern that does not compile is refused, with the engine's reason.
+    if ($kind === 'pattern' && substr_count($value, '(') !== substr_count($value, ')')) {
+        send_json(['error' => $value . ": a '(' is not closed\x01"], 400);
+        return true;
+    }
+    if (($fields['op'] ?? '') === 'test') {
+        send_json(['ok' => true, 'kind' => $kind, 'value' => $value, 'op' => 'test', 'pages_matching' => 12,
+                   'sample' => ['http://a.onion/1', 'http://a.onion/2', 7]]);
+        return true;
+    }
+    if (($fields['op'] ?? '') === 'remove') {
+        send_json(['ok' => true, 'kind' => $kind, 'value' => $value, 'op' => 'remove', 'removed' => $value !== 'absent', 'pages_removed' => 0]);
+        return true;
+    }
+    send_json(['ok' => true, 'status' => 'added', 'kind' => $kind, 'value' => $value, 'added' => true, 'pages_removed' => $path === '/blocklist' ? 3 : 0]);
     return true;
 }
 

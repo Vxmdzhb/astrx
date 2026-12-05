@@ -185,7 +185,13 @@ namespace {
         echo "[torrentsearch] search: sanitise + safe magnet/.torrent\n";
         $tc = new TorrentSearchConfig();
         $tc->setBaseUrl($mockBase);
-        $torrent = new TorrentSearchClient($tc);
+        // The site's own .torrent links (the torrent_file page), as the real
+        // TorrentFileLink builds them from the router.
+        $fileLink = new class extends \AstrX\TorrentSearch\TorrentFileLink {
+            public function __construct() {}
+            public function url(string $infohash): string { return '/en/torrent-file/ih/' . $infohash; }
+        };
+        $torrent = new TorrentSearchClient($tc, $fileLink);
         $r = $torrent->search('linux', 1);
 
         eq('ok=true',          $r['ok'],    true);
@@ -207,7 +213,16 @@ namespace {
         check('magnet carries a dn',        str_contains($t0['magnet'], '&dn='));
         noMarkup('magnet', $t0['magnet']);
         check('magnet has no space',        !str_contains($t0['magnet'], ' '));
-        eq('.torrent url built on config origin', $t0['torrent_url'], $mockBase . '/torrent/' . $IH1 . '.torrent');
+        eq('.torrent link is the site\'s, not the engine\'s', $t0['torrent_url'], '/en/torrent-file/ih/' . $IH1);
+        check('.torrent link never names the engine', !str_contains($t0['torrent_url'], '127.0.0.1'));
+        eq('no link without a link builder', (new TorrentSearchClient($tc))->search('linux', 1)['results'][0]['torrent_url'] ?? null, '');
+
+        echo "[torrentsearch] .torrent file passed on through the site\n";
+        $file = $torrent->torrentFile($IH1);
+        check('the engine\'s .torrent comes back', is_string($file) && str_starts_with($file, 'd') && str_contains($file, '4:info'));
+        eq('an HTML answer is refused', $torrent->torrentFile($IH2), null);
+        eq('a missing one is null', $torrent->torrentFile(str_repeat('c', 40)), null);
+        eq('a bad infohash is null', $torrent->torrentFile('../../etc/passwd'), null);
 
         $t1 = $r['results'][1];
         eq('entity name decoded+stripped', $t1['name'], 'Debian netinst');
@@ -234,7 +249,7 @@ namespace {
         }
         check('file[0] path kept its name', str_contains($d['files'][0]['path'], 'evil.txt'));
         check('detail magnet safe', str_starts_with($d['magnet'], 'magnet:?xt=urn:btih:' . $IH1));
-        eq('detail .torrent url', $d['torrent_url'], $mockBase . '/torrent/' . $IH1 . '.torrent');
+        eq('detail .torrent link', $d['torrent_url'], '/en/torrent-file/ih/' . $IH1);
 
         echo "[torrentsearch] detail: invalid / unknown infohash\n";
         $bad = $torrent->detail('not-a-real-infohash');
@@ -546,6 +561,36 @@ namespace {
             eq('…to /api/block', $recTorrent['path'] ?? null, '/api/block');
             eq('…kind infohash', $recTorrent['kind'] ?? null, 'infohash');
         }
+
+        eq('an onion block reports the pages it took out', $ro['pages_removed'], 3);
+
+        echo "[blocklist] client: the onion lists, and taking an entry off\n";
+        $lists = $block->onionLists();
+        eq('lists ok', $lists['ok'], true);
+        eq('hosts listed', $lists['host'], [str_repeat('e', 56) . '.onion']);
+        eq('only string keywords kept', $lists['keyword'], ['bad words', '<script>']);
+        eq('media not editable', $lists['editable']['media'], false);
+        eq('Ahmia counted', $lists['host_md5_count'], 1234);
+        eq('patterns listed', $lists['pattern'], ['url:/wp-admin/', '(broken']);
+        eq('a pattern not in force, with why', $lists['pattern_invalid'], ['(broken' => "(broken: a '(' is not closed"]);
+        $rt = $block->testOnion('pattern', 'url:/wp-admin/');
+        eq('a test reports what would go', [$rt['ok'], $rt['status'], $rt['pages_matching'], $rt['sample']],
+            [true, 'tested', 12, ['http://a.onion/1', 'http://a.onion/2']]);
+        eq('…sent as a pattern', json_decode((string) @file_get_contents($blockLog), true)['kind'] ?? null, 'pattern');
+        $rb = $block->blockOnion('pattern', 'a(');
+        eq('a refused pattern comes back with the reason, on one line',
+            [$rb['status'], $rb['reason']], ['invalid', "a(: a '(' is not closed"]);
+        $rr = $block->unblockOnion('keyword', 'bad words');
+        eq('remove ok', [$rr['ok'], $rr['status']], [true, 'removed']);
+        $ra = $block->unblockOnion('keyword', 'absent');
+        eq('remove of an absent entry', [$ra['ok'], $ra['status']], [false, 'absent']);
+        $bcWrong = new BlocklistConfig();
+        $bcWrong->setOnioncrawlerBaseUrl($mockBase);
+        $bcWrong->setOnioncrawlerAdminToken('wrong-token');
+        eq('lists with a wrong token', (new BlocklistClient($bcWrong))->onionLists()['status'], 'forbidden');
+        $bcNoTok = new BlocklistConfig();
+        $bcNoTok->setOnioncrawlerBaseUrl($mockBase);
+        eq('lists with no token', (new BlocklistClient($bcNoTok))->onionLists()['status'], 'unconfigured');
 
         echo "[blocklist] client: duplicate / empty / forbidden / unconfigured / unreachable\n";
         $rd = $block->blockOnion('keyword', 'dupe');
