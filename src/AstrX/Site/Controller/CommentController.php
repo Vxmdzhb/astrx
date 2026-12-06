@@ -16,6 +16,7 @@ use AstrX\User\Ban\BannedDiagnostic;
 use AstrX\User\Ban\SiteBans;
 use AstrX\Result\DiagnosticsCollector;
 use AstrX\Result\Result;
+use AstrX\Routing\CurrentUrl;
 use AstrX\Routing\UrlGenerator;
 use AstrX\Comment\CommentPrgHandler;
 use AstrX\Session\FlashBag;
@@ -42,6 +43,10 @@ use AstrX\Comment\CommentPermission;
  *   replies render inside their parent.
  * - Conditional sections use [$enriched], never a bool, so the template
  *   engine keeps the comment row's context inside them.
+ * - A page can give each thing it shows a thread of its own (the blog: one
+ *   per post): its controller sets the request attribute `comment_item` to
+ *   the thing's id, or `comments_off` when what it shows takes no comments.
+ *   Such a thread is shown whole, on the address the reader is on.
  */
 final class CommentController extends AbstractController
 {
@@ -74,6 +79,7 @@ final class CommentController extends AbstractController
         private readonly FlashBag              $flash,
         private readonly LangCatalog           $catalog,
         private readonly SiteBans              $bans,
+        private readonly CurrentUrl            $currentUrl,
     ) {
         parent::__construct($collector);
     }
@@ -82,6 +88,9 @@ final class CommentController extends AbstractController
 
     public function handle(): Result
     {
+        if ($this->request->attributes()->get('comments_off') === true) {
+            return $this->ok();
+        }
         // Comment submissions use _cp query key (CommentPrgHandler)
         $cpToken = $this->request->query()->get(CommentPrgHandler::QUERY_KEY);
         if (is_string($cpToken) && $cpToken !== '') {
@@ -161,7 +170,7 @@ final class CommentController extends AbstractController
         $remoteIp   = $this->request->ip();
 
         $postResult = $this->commentService->post(
-            $this->page->id, $content, $name, $email, $replyTo, $remoteIp
+            $this->page->id, $content, $name, $email, $replyTo, $remoteIp, $this->item()
         );
 
         if ($postResult->isOk()) {
@@ -230,7 +239,13 @@ final class CommentController extends AbstractController
         // ── Fetch comments ────────────────────────────────────────────────────
         // $csPerPage = 0 means 'show all' (no limit), just like news does.
         // We pass it explicitly to getCommentsForPage so the offset/limit are correct.
-        $countResult = $this->commentService->countForPage($this->page->id);
+        // A thread of its own (a blog post's) is shown whole.
+        $item = $this->item();
+        if ($item !== null) {
+            $pageNum   = 1;
+            $csPerPage = 200;
+        }
+        $countResult = $this->commentService->countForPage($this->page->id, $item);
         $countResult->drainTo($this->collector);
         $total = $countResult->isOk() ? $countResult->unwrap() : 0;
 
@@ -241,7 +256,7 @@ final class CommentController extends AbstractController
 
         $commentsResult = $this->commentService->getCommentsForPage(
                      $this->page->id, $pageNum, $descending,
-            itemId: null,
+            itemId: $item,
             perPage: $csPerPage > 0 ? $csPerPage : null,
         );
         $commentsResult->drainTo($this->collector);
@@ -372,17 +387,20 @@ final class CommentController extends AbstractController
         }
 
         // ── Register comment state ────────────────────────────────────────────
-        // finalise() generates all comment pagination URLs from this.
-        $this->ctx->setCommentState(new CommentState(
-                                        resolvedPageUrlId: $resolvedPageUrlId,
-                                        page:              $pageNum,
-                                        order:             $order,
-                                        perPage:           $csPerPage,
-                                        indent:            $indent,
-                                        defaultPerPage:    $perPage,
-                                        pageCount:         $pageCount,
-                                        pageWindow:        3,
-                                    ));
+        // finalise() generates all comment pagination URLs from this (not for
+        // a thread of its own: shown whole, it has no pages).
+        if ($item === null) {
+            $this->ctx->setCommentState(new CommentState(
+                                            resolvedPageUrlId: $resolvedPageUrlId,
+                                            page:              $pageNum,
+                                            order:             $order,
+                                            perPage:           $csPerPage,
+                                            indent:            $indent,
+                                            defaultPerPage:    $perPage,
+                                            pageCount:         $pageCount,
+                                            pageWindow:        3,
+                                        ));
+        }
 
         // ── PRG setup ─────────────────────────────────────────────────────────
         $csrfToken = $this->csrf->generate(self::FORM);
@@ -485,9 +503,18 @@ final class CommentController extends AbstractController
     /** Translated bare page URL (no query params). */
     private function pageBaseUrl(): string
     {
-        return $this->urlGen->toPage(
-            $this->t->t($this->page->urlId, fallback: $this->page->urlId)
-        );
+        $slug = $this->t->t($this->page->urlId, fallback: $this->page->urlId);
+        // A thread of its own lives at the address of its thing (/blog/<slug>).
+        return $this->item() !== null && $this->currentUrl->tail() !== []
+            ? $this->urlGen->toPagePath($slug, $this->currentUrl->tail())
+            : $this->urlGen->toPage($slug);
+    }
+
+    /** The thing whose thread this is (request attribute comment_item), or null. */
+    private function item(): ?int
+    {
+        $v = $this->request->attributes()->get('comment_item');
+        return is_int($v) && $v > 0 ? $v : null;
     }
 
 

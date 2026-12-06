@@ -28,7 +28,7 @@ return [
     'admin.nav.users'    => 'Users',
     'admin.nav.banlist'  => 'Banlist',
     'admin.nav.navbar'   => 'Navbar',
-    'admin.nav.pages'    => 'Routing',
+    'admin.nav.pages'    => 'Pages',
     'admin.nav.notes'    => 'Notes',
     'admin.nav.label'    => 'Administration',
 

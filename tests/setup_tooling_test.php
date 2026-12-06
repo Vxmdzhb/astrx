@@ -238,8 +238,8 @@ function migrationsFor(string $module): array
     return m_module_migrations($SQL_FILES->migrations(), sqlDirOf($module), m_dropped_tables($down), $module);
 }
 
-check('content: its teardown drops content_page + content_link',
-    m_dropped_tables(sqlDirOf('content') . '/content.down.sql') === ['content_link', 'content_page']);
+check('content: its teardown drops its tables (posts, links, tags, aliases)',
+    m_dropped_tables(sqlDirOf('content') . '/content.down.sql') === ['content_alias', 'content_tag', 'content_link', 'content_page']);
 
 foreach (['content' => 'migrate_zz_content_module.sql',
           'media'   => 'migrate_zz_media.sql',

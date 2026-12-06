@@ -51,7 +51,9 @@ final class PageRenderer
 
             $ctx->resolveUrls();
 
-            if ($page->comments) {
+            // A page with comments may keep them off for what it shows (the blog's
+            // list, say: its posts each have a thread of their own).
+            if ($page->comments && $request->attributes()->get('comments_off') !== true) {
                 $ctx->set('page_comments', true);
                 $commentsPreResult = $engine->renderTemplate('partials/comments', $ctx->all())
                     ->drainTo($this->collector);

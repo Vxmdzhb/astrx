@@ -17,7 +17,7 @@ return [
     'admin.nav.users'    => 'Utenti',
     'admin.nav.banlist'  => 'Banlist',
     'admin.nav.navbar'   => 'Navigazione',
-    'admin.nav.pages'    => 'Instradamento',
+    'admin.nav.pages'    => 'Pagine',
     'admin.nav.notes'    => 'Note',
     'admin.nav.label'    => 'Amministrazione',
 
