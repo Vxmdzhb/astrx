@@ -145,7 +145,7 @@ if ($host === '') {
     // (without the user table their foreign keys point at).
     $pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
     $schema = dirname(__DIR__) . '/vendor/astrx/module-chat/resources/sql/schema/';
-    foreach (['0010_chat_add_chat.sql', '0100_chat_parity_cde.sql', '0110_chat_profile.sql', '0120_chat_profile_tz.sql'] as $f) {
+    foreach (['0010_chat_add_chat.sql', '0100_chat_parity_cde.sql', '0110_chat_profile.sql', '0120_chat_profile_tz.sql', '0280_chat_api_audiences.sql'] as $f) {
         $sql = (string) preg_replace('/^\s*--.*$/m', '', (string) file_get_contents($schema . $f));
         foreach (explode(';', $sql) as $stmt) {
             if (preg_match('/^\s*(CREATE TABLE IF NOT EXISTS|ALTER TABLE)\s+`chat_(settings|presence)`/i', $stmt) === 1) {
