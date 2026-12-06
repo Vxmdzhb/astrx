@@ -98,7 +98,7 @@ namespace {
                 verified INTEGER DEFAULT 0, avatar INTEGER DEFAULT 0, deleted INTEGER DEFAULT 0,
                 deletion_mode TEXT DEFAULT "none", theme TEXT NULL, session_epoch INTEGER DEFAULT 0,
                 token_hash TEXT NULL, token_type INTEGER NULL, token_used INTEGER DEFAULT 0,
-                token_expires_at TEXT NULL
+                token_expires_at TEXT NULL, login_attempts INTEGER DEFAULT 0, login_locked_until INTEGER NULL
             )'
         );
         return $pdo;
@@ -246,9 +246,16 @@ namespace {
     $svc2     = serviceWith($secretA, $pdo, $session2);
     $svc2->setPasswordRegex([]);
 
+    // Guesses at the old password, and the lockout they earned.
+    $pdo->prepare('UPDATE user SET login_attempts = 4, login_locked_until = :t WHERE id = UNHEX(:id)')
+        ->execute([':t' => time() + 600, ':id' => $hex]);
+
     $newPass = 'correct horse battery';
     $changed = $svc2->changePassword($hex, '', $newPass, $newPass, tokenUnlock: true);
     check('the password change succeeds', $changed->isOk());
+    $lock = $pdo->query('SELECT login_attempts, login_locked_until FROM user')->fetch(PDO::FETCH_ASSOC);
+    check('the new password clears the failed sign-ins and the lockout of the old one',
+        is_array($lock) && (int) $lock['login_attempts'] === 0 && $lock['login_locked_until'] === null);
     check(
         'it bumps the session epoch, evicting every session that adopted the old one',
         $epochOf($pdo, $hex) === 5,
@@ -298,9 +305,7 @@ the admin account editor saves all or nothing
         $svc4->adminPasswordHash($imported, false)->valueOr('') === $imported);
 
     $pdo->exec('ALTER TABLE user ADD COLUMN birth TEXT NULL');
-    $pdo->exec('ALTER TABLE user ADD COLUMN login_attempts INTEGER DEFAULT 3');
-    $pdo->exec('ALTER TABLE user ADD COLUMN login_locked_until INTEGER NULL');
-    $pdo->exec('UPDATE user SET login_locked_until = 4102444800');
+    $pdo->exec('UPDATE user SET login_attempts = 3, login_locked_until = 4102444800');
     // Stands in for any constraint the database enforces on the row.
     $pdo->exec("CREATE TRIGGER no_empty_name BEFORE UPDATE ON user WHEN NEW.username = ''
                 BEGIN SELECT RAISE(ABORT, 'username required'); END");
