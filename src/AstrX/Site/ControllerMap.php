@@ -51,13 +51,16 @@ final class ControllerMap
         'zkp_client'    => \AstrX\User\Controller\ZkpClientController::class,
         'user_invites'  => \AstrX\User\Controller\UserInvitesController::class,
         'report'        => \AstrX\Comment\Controller\ReportController::class,
-        // OAuth for mail apps
+        // OAuth and OpenID Connect: apps, mail apps, "Sign in with" the site
         'mail_apps'        => \AstrX\OAuth\Controller\MailAppsController::class,
         'oauth_authorize'  => \AstrX\OAuth\Controller\OAuthAuthorizeController::class,
         'oauth_token'      => \AstrX\OAuth\Controller\OAuthTokenController::class,
         'oauth_introspect' => \AstrX\OAuth\Controller\OAuthIntrospectController::class,
         'oauth_revoke'     => \AstrX\OAuth\Controller\OAuthRevokeController::class,
         'oauth_metadata'   => \AstrX\OAuth\Controller\OAuthMetadataController::class,
+        'oauth_userinfo'   => \AstrX\OAuth\Controller\OAuthUserinfoController::class,
+        'oauth_jwks'       => \AstrX\OAuth\Controller\OAuthJwksController::class,
+        'oauth_register'   => \AstrX\OAuth\Controller\OAuthRegisterController::class,
         // Admin shell and site-wide settings
         'admin'                => \AstrX\Admin\Controller\AdminController::class,
         'admin_audit_log'      => \AstrX\Admin\Controller\AdminAuditLogController::class,

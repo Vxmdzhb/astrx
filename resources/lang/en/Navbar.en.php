@@ -45,8 +45,8 @@ return [
     // User navbar — account security
     'WORDING_TWOFACTOR.label'             => 'Two-Factor Auth',
     'WORDING_USER_INVITES.label'          => 'Invitations',
-    'WORDING_MAIL_APPS.label'             => 'Mail apps',
-    'WORDING_ADMIN_OAUTH.label'           => 'Mail apps',
+    'WORDING_MAIL_APPS.label'             => 'Apps',
+    'WORDING_ADMIN_OAUTH.label'           => 'Apps',
 
     // Admin navbar — transparency editors + safety/retention tools
     'WORDING_ADMIN_RETENTION.label'       => 'Retention',

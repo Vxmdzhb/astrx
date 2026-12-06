@@ -10,9 +10,10 @@ use AstrX\Result\DiagnosticsCollector;
 /**
  * Establishes who is calling, once the session is running.
  *
- *   - A bearer (API-key) request is authenticated by its key; a valid key for
- *     an open, undeleted account logs that account into this request's
- *     (stateless) session.
+ *   - A bearer request is authenticated by its token: an API key, or an OAuth
+ *     access token an app was granted the "api" scope with (User → Apps).
+ *     A valid one for an open, undeleted account logs that account into
+ *     this request's (stateless) session.
  *   - A cookie session of a logged-in user is re-validated against the
  *     database on every request: a closed, deleted or banned account is
  *     logged out, a changed role applies immediately, and a bumped session
@@ -43,7 +44,7 @@ final class RequestIdentity
             if ($apiKeyResult->isOk()) {
                 /** @var \AstrX\Api\ApiKeyService $apiKeySvc */
                 $apiKeySvc = $apiKeyResult->unwrap();
-                $authedUserId = $apiKeySvc->validate($bearer);
+                $authedUserId = $apiKeySvc->validate($bearer) ?? $this->oauthApiUser($bearer);
                 if ($authedUserId !== null) {
                     $request->setApiKeyUser($authedUserId);
                     $userRepoResult = $this->injector->createClass(\AstrX\User\UserRepository::class)
@@ -133,6 +134,26 @@ final class RequestIdentity
         }
 
         return true;
+    }
+
+    /**
+     * The member an OAuth access token acts for, when the app was granted the
+     * site's API ("api"): such a token works as an API key would. Any other
+     * token — a sign-in, mail, the chat — gives no session here; the chat's
+     * API checks its own scope.
+     */
+    private function oauthApiUser(string $bearer): ?string
+    {
+        if (str_starts_with($bearer, \AstrX\Api\ApiKeyService::KEY_PREFIX)) {
+            return null;
+        }
+        $svc = $this->injector->createClass(\AstrX\OAuth\OAuthService::class)->drainTo($this->collector);
+        if (!$svc->isOk()) {
+            return null;
+        }
+        /** @var \AstrX\OAuth\OAuthService $oauth */
+        $oauth = $svc->unwrap();
+        return $oauth->bearer($bearer, \AstrX\OAuth\OAuthScopes::API);
     }
 
     /**

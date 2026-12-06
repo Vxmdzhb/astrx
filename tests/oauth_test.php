@@ -2,11 +2,12 @@
 declare(strict_types=1);
 
 /**
- * OAuth 2.0 for mail apps (cms OAuth/).
+ * OAuth 2.0 and OpenID Connect (cms OAuth/).
  *
  *   1. Redirect URIs: registered ones exactly, loopback on any port for a
  *      client allowed it, nothing else (no fragment, no userinfo, no https
- *      on a loopback client's behalf); scopes; PKCE S256 (RFC 7636 B).
+ *      on a loopback client's behalf); what an app may register; scopes;
+ *      PKCE S256 (RFC 7636 B).
  *   2. With a database: the authorization request is checked; a code is
  *      exchanged once, with the right verifier and redirect URI only;
  *      refresh tokens rotate, and one used twice revokes its grant;
@@ -14,6 +15,11 @@ declare(strict_types=1);
  *      that may use mail (not closed, not banned — a chat ban aside); a
  *      member revokes an app; the webmail's own token needs the
  *      introspection secret and reuses one grant.
+ *   3. Any app: one registers itself (RFC 7591) and signs a member in; its ID
+ *      token is signed with a key /oauth-jwks publishes, carries the nonce,
+ *      and a member id that differs from app to app; a sign-in token opens
+ *      no mailbox; the API scope; a switched-off app; a confidential app the
+ *      member already allowed is not asked again, a public one always is.
  *
  * Part 2 needs MariaDB/MySQL (ASTRX_TEST_DB_* or DB_*) and works in a scratch
  * database of its own, dropped afterwards; without one it is skipped.
@@ -21,9 +27,16 @@ declare(strict_types=1);
  * Run:  php tests/oauth_test.php
  */
 
+use AstrX\Config\Config;
+use AstrX\Http\Request;
 use AstrX\OAuth\OAuthConfig;
+use AstrX\OAuth\OAuthKeys;
 use AstrX\OAuth\OAuthRepository;
+use AstrX\OAuth\OAuthScopes;
 use AstrX\OAuth\OAuthService;
+use AstrX\OAuth\OAuthSettings;
+use AstrX\Page\SiteAddress;
+use AstrX\Result\DiagnosticsCollector;
 
 require dirname(__DIR__) . '/src/autoload.php';
 
@@ -65,9 +78,24 @@ check('a fragment is refused', !OAuthService::redirectAllowed($svc, 'https://app
 check('a confidential client gets exact matches only',
     OAuthService::redirectAllowed($svc, 'https://app.example/cb') && !OAuthService::redirectAllowed($svc, 'https://app.example/cb2')
     && !OAuthService::redirectAllowed($svc, 'http://127.0.0.1:5/'));
-check('scope: mail, or none at all, or with offline_access', OAuthService::scopeOf('mail') === 'mail'
-    && OAuthService::scopeOf('') === 'mail' && OAuthService::scopeOf('mail offline_access') === 'mail');
-check('scope: anything else is refused', OAuthService::scopeOf('admin') === null);
+check('scopes: known ones kept, in order, unknown ones dropped',
+    OAuthScopes::parse('email openid admin openid') === ['openid', 'email'] && OAuthScopes::parse('nothing') === []);
+check('scopes: covers', OAuthScopes::covers('openid profile mail', 'mail openid') && !OAuthScopes::covers('openid', 'openid api'));
+$mailApp = ['default_scope' => 'mail'];
+$plainApp = ['default_scope' => 'openid'];
+check('a mail app gets mail, whatever else it asks for',
+    OAuthService::grantableScope($mailApp, '') === 'mail' && OAuthService::grantableScope($mailApp, 'openid email') === 'openid email mail'
+    && OAuthService::grantableScope($mailApp, 'mail offline_access') === 'mail offline_access');
+check('another app gets what it asks for, or its default',
+    OAuthService::grantableScope($plainApp, 'profile openid') === 'openid profile' && OAuthService::grantableScope($plainApp, '') === 'openid');
+check('nothing known asked for: refused', OAuthService::grantableScope($plainApp, 'admin') === null);
+$reg = static fn (array $u, bool $native = true): bool => OAuthService::checkRedirects($u, $native)['ok'];
+check('an app may register https, loopback http and (native) a reverse-domain scheme',
+    $reg(['https://app.example/cb', 'http://127.0.0.1/cb', 'com.example.app:/oauth']));
+check('…not plain http elsewhere, a fragment, credentials or a bare scheme',
+    !$reg(['http://app.example/cb']) && !$reg(['https://app.example/cb#x']) && !$reg(['https://u:p@app.example/'])
+    && !$reg(['myapp:/cb']) && !$reg(['javascript:alert(1)']) && !$reg(['com.example.app:/oauth'], false));
+check('a loopback redirect turns on loopback', OAuthService::checkRedirects(['http://localhost:9/cb'], true)['loopback'] ?? false);
 check('PKCE S256, as RFC 7636 appendix B computes it',
     OAuthService::s256('dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk') === 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM');
 check('redirectWith adds to an existing query, leaving out empty values',
@@ -89,7 +117,8 @@ if ($host === '') {
 
     // The columns of user/banlist the account check reads, then the
     // migration's own tables and clients.
-    $pdo->exec('CREATE TABLE `user` (`id` BINARY(16) PRIMARY KEY, `mailbox` VARCHAR(64) NULL,
+    $pdo->exec('CREATE TABLE `user` (`id` BINARY(16) PRIMARY KEY, `username` VARCHAR(64) NOT NULL DEFAULT \'\',
+                `display_name` VARCHAR(64) NULL, `avatar` TINYINT NOT NULL DEFAULT 0, `mailbox` VARCHAR(64) NULL,
                 `deleted` TINYINT NOT NULL DEFAULT 0, `deletion_mode` VARCHAR(32) NULL) ENGINE=InnoDB');
     $pdo->exec('CREATE TABLE `banlist` (`id` INT PRIMARY KEY AUTO_INCREMENT, `ban_route` VARCHAR(32) NOT NULL,
                 `end` DATETIME NULL, `active` TINYINT NOT NULL DEFAULT 1) ENGINE=InnoDB');
@@ -101,15 +130,31 @@ if ($host === '') {
             $pdo->exec($stmt);
         }
     }
+    $sql = (string) file_get_contents(dirname(__DIR__) . '/vendor/astrx/cms/resources/sql/migrate_zzzzzzzzzzzz_oauth_apps.sql');
+    $sql = (string) preg_replace('/^\s*--.*$/m', '', $sql);
+    foreach (explode(';', $sql) as $stmt) {
+        if (preg_match('/^\s*(ALTER TABLE `oauth_|CREATE TABLE IF NOT EXISTS `oauth_|UPDATE `oauth_client`)/', $stmt) === 1) {
+            $pdo->exec($stmt);
+        }
+    }
 
     $alice = str_repeat('a', 32);
     $bob   = str_repeat('b', 32);
-    $pdo->exec("INSERT INTO `user` (id, mailbox) VALUES (UNHEX('{$alice}'), 'alice'), (UNHEX('{$bob}'), 'bob')");
+    $pdo->exec("INSERT INTO `user` (id, username, display_name, mailbox)
+                VALUES (UNHEX('{$alice}'), 'alice', 'Alice A.', 'alice'), (UNHEX('{$bob}'), 'bob', NULL, 'bob')");
 
     $config = new OAuthConfig();
     $config->setMailDomain('Example.ONION');
     $config->setIntrospectSecret('s3cret');
-    $oauth = new OAuthService(new OAuthRepository($pdo), $config);
+    $cfgFile = tempnam(sys_get_temp_dir(), 'astrx_oauth_') . '.php';
+    file_put_contents($cfgFile, '<?php return ' . var_export(['ContentManager' => ['site_url' => 'https://example.org/']], true) . ';');
+    $siteConfig = new Config(new DiagnosticsCollector(), $cfgFile);
+    unlink($cfgFile);
+    $_SERVER = ['HTTP_HOST' => 'example.org', 'HTTPS' => 'on', 'SERVER_PORT' => 443, 'REQUEST_URI' => '/en/oauth-token', 'REQUEST_METHOD' => 'POST'];
+    $_GET = $_POST = $_COOKIE = $_FILES = [];
+    $repo  = new OAuthRepository($pdo);
+    $oauth = new OAuthService($repo, $config, new OAuthSettings($repo), new OAuthKeys($repo),
+        new SiteAddress($siteConfig, Request::fromGlobals()->unwrap()));
 
     $verifier  = rtrim(strtr(base64_encode(random_bytes(40)), '+/', '-_'), '=');
     $challenge = OAuthService::s256($verifier);
@@ -195,6 +240,72 @@ if ($host === '') {
     check('…not shown among the member\'s apps', $oauth->grantsOf($bob) === []);
     $config->setIntrospectSecret('');
     check('without the introspection secret, none', $oauth->mintInternal($bob)->unwrap() === null);
+
+    echo "3. Any app, and OpenID Connect\n";
+    $app = $oauth->register(['client_name' => 'Notes', 'redirect_uris' => [$redirect], 'token_endpoint_auth_method' => 'none',
+                             'scope' => 'openid profile email']);
+    $appId = (string) ($app['body']['client_id'] ?? '');
+    check('an app registers itself', $app['status'] === 201 && str_starts_with($appId, 'app-') && !isset($app['body']['client_secret']),
+        json_encode($app['body']) ?: '');
+    check('…badly: refused', $oauth->register(['redirect_uris' => ['http://evil.example/']])['status'] === 400
+        && $oauth->register(['redirect_uris' => [$redirect], 'grant_types' => ['password']])['status'] === 400);
+    $oauth->settings()->set('dynamic', 'off');
+    check('…not when the admin says no', $oauth->register(['redirect_uris' => [$redirect]])['status'] === 403);
+    $oauth->settings()->set('dynamic', 'on');
+    $q3 = ['response_type' => 'code', 'client_id' => $appId, 'redirect_uri' => $redirect, 'scope' => 'openid profile email',
+           'state' => 's', 'nonce' => 'n0nce', 'code_challenge' => $challenge, 'code_challenge_method' => 'S256'];
+    $r = $oauth->checkAuthorize($q3);
+    check('its request is accepted, as asked', $r['ok'] === true && $r['scope'] === 'openid profile email' && $r['nonce'] === 'n0nce');
+    check('the answer names the issuer (RFC 9207)', str_contains($oauth->answer($redirect, ['code' => 'c']), 'iss=https%3A%2F%2Fexample.org'));
+    check('a public app is always asked', !$oauth->alreadyAllowed($r['client'], $alice, $redirect, 'openid'));
+    $code = $oauth->issueCode($appId, $alice, $redirect, 'openid profile email', $challenge, 'n0nce')->unwrap();
+    $t = $oauth->token(['grant_type' => 'authorization_code', 'code' => $code, 'redirect_uri' => $redirect,
+                        'client_id' => $appId, 'code_verifier' => $verifier], null);
+    $idToken = (string) ($t['body']['id_token'] ?? '');
+    $claims  = $oauth->keys()->verify($idToken);
+    check('an ID token, signed with a published key', $t['status'] === 200 && $claims !== null
+        && count($oauth->keys()->jwks()['keys']) === 1, json_encode($t['body']) ?: '');
+    check('…for this app, with the nonce and what the scopes allow', ($claims['aud'] ?? '') === $appId
+        && ($claims['iss'] ?? '') === 'https://example.org' && ($claims['nonce'] ?? '') === 'n0nce'
+        && ($claims['preferred_username'] ?? '') === 'alice' && ($claims['name'] ?? '') === 'Alice A.'
+        && ($claims['email'] ?? '') === 'alice@example.onion', json_encode($claims) ?: '');
+    $tampered = substr($idToken, 0, -4) . (substr($idToken, -4) === 'AAAA' ? 'BBBB' : 'AAAA');
+    check('a tampered one does not verify', $oauth->keys()->verify($tampered) === null);
+    $appAccess = (string) $t['body']['access_token'];
+    $ui = $oauth->userinfo($appAccess);
+    check('userinfo answers with the same member id', $ui['status'] === 200 && ($ui['body']['sub'] ?? '') === ($claims['sub'] ?? 'x'));
+    check('each app sees another member id', $oauth->subjectFor($appId, $alice) !== $oauth->subjectFor('thunderbird', $alice)
+        && $oauth->subjectFor($appId, $alice) === $oauth->subjectFor($appId, strtoupper($alice)));
+    check('a sign-in opens no mailbox', $oauth->introspect($appAccess) === ['active' => false]);
+    check('nor the API, nor the chat', $oauth->bearer($appAccess, OAuthScopes::API) === null
+        && $oauth->bearer($appAccess, OAuthScopes::CHAT) === null && $oauth->bearer($appAccess, OAuthScopes::OPENID) === $alice);
+    $code = $oauth->issueCode($appId, $bob, $redirect, 'openid api', $challenge)->unwrap();
+    $t = $oauth->token(['grant_type' => 'authorization_code', 'code' => $code, 'redirect_uri' => $redirect,
+                        'client_id' => $appId, 'code_verifier' => $verifier], null);
+    check('the api scope works as an API key', $oauth->bearer((string) $t['body']['access_token'], OAuthScopes::API) === $bob);
+
+    $oauth->settings()->set('sensitive', 'verified');
+    $r = $oauth->checkAuthorize(['scope' => 'openid mail'] + $q3);
+    check('unverified apps can be kept from mail', $r['ok'] === false && $r['error'] === 'invalid_scope');
+    $oauth->settings()->set('sensitive', 'allow');
+    check('…and are not by default', $oauth->checkAuthorize(['scope' => 'openid mail'] + $q3)['ok'] === true);
+
+    $repo->setFlags($appId, false, true);
+    check('a switched-off app: its tokens stop, its requests are refused',
+        $oauth->userinfo($appAccess)['status'] === 401 && $oauth->checkAuthorize($q3)['ok'] === false);
+
+    $conf = $oauth->register(['client_name' => 'Forum', 'redirect_uris' => ['https://forum.example/cb']]);
+    $confId = (string) $conf['body']['client_id'];
+    $secret = (string) $conf['body']['client_secret'];
+    $c = $repo->client($confId)->unwrap();
+    check('a confidential app not yet allowed is asked', $c !== null && !$oauth->alreadyAllowed($c, $alice, 'https://forum.example/cb', 'openid'));
+    $code = $oauth->issueCode($confId, $alice, 'https://forum.example/cb', 'openid', null)->unwrap();
+    $t = $oauth->token(['grant_type' => 'authorization_code', 'code' => $code, 'redirect_uri' => 'https://forum.example/cb'], [$confId, $secret]);
+    check('…its secret gets the tokens', $t['status'] === 200 && isset($t['body']['id_token']));
+    check('…and once allowed, it is not asked again for as much', $c !== null
+        && $oauth->alreadyAllowed($c, $alice, 'https://forum.example/cb', 'openid')
+        && !$oauth->alreadyAllowed($c, $alice, 'https://forum.example/cb', 'openid mail'));
+    check('a wrong secret gets nothing', $oauth->token(['grant_type' => 'refresh_token', 'refresh_token' => 'x'], [$confId, 'nope'])['status'] === 401);
 }
 
 echo "\n{$PASS} passed, {$FAIL} failed\n";

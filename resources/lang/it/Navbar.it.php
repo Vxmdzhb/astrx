@@ -38,8 +38,8 @@ return [
     // Navbar utente — sicurezza account
     'WORDING_TWOFACTOR.label'             => 'Due Fattori',
     'WORDING_USER_INVITES.label'          => 'Inviti',
-    'WORDING_MAIL_APPS.label'             => 'Programmi di posta',
-    'WORDING_ADMIN_OAUTH.label'           => 'Programmi di posta',
+    'WORDING_MAIL_APPS.label'             => 'App',
+    'WORDING_ADMIN_OAUTH.label'           => 'App',
     'WORDING_ADMIN_REPORTS.label'         => 'Segnalazioni',
 
     // Navbar admin — editor trasparenza + strumenti di sicurezza/conservazione
