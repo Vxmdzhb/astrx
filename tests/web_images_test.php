@@ -87,5 +87,23 @@ foreach (['en', 'it'] as $lang) {
     check("{$lang}: the crawler's lines are translated", $missing === [], implode(', ', $missing));
 }
 
+echo "\n4. Crawl now, and Other engines\n";
+check('Crawl now is a POST with CSRF, and approving a site asks for a crawl too',
+    str_contains($admTpl, '<input type="hidden" name="action" value="crawl_now">') && str_contains($adm, "case 'crawl_now':")
+    && str_contains($adm, "\$crawling = \$approve && \$this->client->crawlNow()['ok'];"));
+check('a request nothing started is told apart (the server lacks the path unit)', str_contains($adm, "'admin.websearch.crawler.unheard'"));
+check('a run without curl is the first thing said', str_contains($adm, "\$last['https_via'] === ''"));
+$mod = (string) file_get_contents($ws . 'WebSearchModule.php');
+check('Other engines is a tab of the Search page', str_contains($mod, '\\AstrX\\WebSearch\\MetaSearchTab::class'));
+$tab = (string) file_get_contents($ws . 'MetaSearchTab.php');
+check("its key is 'meta', so Admin → Search switches it", str_contains($tab, "return 'meta';"));
+foreach (['en', 'it'] as $lang) {
+    $l = require $ws . "resources/lang/{$lang}/WebSearch.{$lang}.php";
+    $missing = array_filter(['metasearch.tab', 'metasearch.found_by', 'metasearch.silent', 'metasearch.status.up', 'metasearch.status.down',
+        'admin.websearch.crawl_now', 'admin.websearch.crawl_now.asked', 'admin.websearch.crawler.no_curl', 'admin.websearch.approved_crawling'],
+        static fn(string $k): bool => !is_array($l) || !isset($l[$k]));
+    check("{$lang}: Other engines and Crawl now are translated", $missing === [], implode(', ', $missing));
+}
+
 echo "\n{$PASS} passed, {$FAIL} failed\n";
 exit($FAIL === 0 ? 0 : 1);

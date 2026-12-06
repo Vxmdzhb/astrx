@@ -19,6 +19,30 @@ if ($path === '/healthz') {
     return true;
 }
 
+// Asking for a crawl run.
+if ($path === '/api/crawl-now' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    header('Content-Type: application/json');
+    echo json_encode(['requested' => 1700000900, 'already' => false]);
+    return true;
+}
+// SearXNG's JSON answer (the Other engines tab): hostile on purpose.
+if ($path === '/search' && ($_GET['format'] ?? '') === 'json') {
+    header('Content-Type: application/json');
+    if (($_GET['q'] ?? '') === 'silence') {
+        echo json_encode(['results' => [], 'unresponsive_engines' => [['google', 'CAPTCHA'], ['', 'x'], ['bing', '<b>timeout</b>']],
+            'suggestions' => ['a', '<i>b</i>']]);
+        return true;
+    }
+    echo json_encode(['query' => $_GET['q'] ?? '', 'pageno' => (int) ($_GET['pageno'] ?? 1), 'results' => [
+        ['url' => 'https://a.example/x', 'title' => '<b>A</b> &amp; co', 'content' => 'see <script>x</script>here',
+         'engine' => 'google', 'engines' => ['google', 'bing', 'google'], 'publishedDate' => '2026-11-02T10:00:00'],
+        ['url' => 'javascript:alert(1)', 'title' => 'evil', 'engine' => 'evil'],
+        ['url' => 'https://a.example/x', 'title' => 'again', 'engine' => 'brave'],
+        ['url' => 'http://b.example/', 'title' => '', 'content' => '', 'engine' => 'wikipedia', 'publishedDate' => 'yesterday'],
+    ], 'unresponsive_engines' => [['google', 'CAPTCHA']], 'suggestions' => []]);
+    return true;
+}
+
 // The clear-web engine's image vertical and crawl report: hostile on purpose.
 if ($path === '/api/images') {
     header('Content-Type: application/json');
@@ -40,8 +64,9 @@ if ($path === '/api/crawl' && str_starts_with((string) ($_SERVER['HTTP_HOST'] ??
 }
 if ($path === '/api/crawl') {
     header('Content-Type: application/json');
-    echo json_encode(['seeds' => 3, 'last' => ['started' => 1700000000, 'finished' => 1700000600, 'error' => '',
+    echo json_encode(['seeds' => 3, 'requested' => 1700000900, 'last' => ['started' => 1700000000, 'finished' => 1700000600, 'error' => '',
         'seeded' => 3, 'fetched' => 40, 'indexed' => 35, 'errors' => 2, 'robots_blocked' => 1, 'unchanged' => 0, 'docs' => 1234,
+        'https_via' => '/nix/store/x-curl/bin/curl<i>',
         'problems' => [['host' => 'news.example', 'errors' => 2, 'robots' => 0, 'example_url' => 'https://news.example/',
                         'example' => '<i>tls</i>: SSL certificate problem'], ['host' => '', 'errors' => 1]]]]);
     return true;

@@ -179,6 +179,32 @@ namespace {
             [true, 3, 40, 1234, false]);
         eq('crawl: a problem without a host dropped, the reason tag-free', array_column($cr['last']['problems'] ?? [], 'example'),
             ['tls: SSL certificate problem']);
+        eq('crawl: the curl it used, cleaned; the request', [$cr['last']['https_via'] ?? null, $cr['requested']],
+            ['/nix/store/x-curl/bin/curl', 1700000900]);
+        eq('crawl now: asked', $web->crawlNow(), ['ok' => true, 'requested' => 1700000900, 'already' => false]);
+
+        echo "[metasearch] SearXNG's answer\n";
+        $mc = new \AstrX\WebSearch\MetaSearchConfig();
+        $mc->setBaseUrl("http://127.0.0.1:$port");
+        $meta = new \AstrX\WebSearch\MetaSearchClient($mc);
+        $m = $meta->search('lighthouse', 1);
+        eq('meta: answered; javascript: and the duplicate dropped', [$m['ok'], array_column($m['results'], 'href')],
+            [true, ['https://a.example/x', 'http://b.example/']]);
+        eq('meta: text without markup, engines once each, the date only when it is one',
+            [$m['results'][0]['title'], $m['results'][0]['snippet'], $m['results'][0]['engines'], $m['results'][0]['date'], $m['results'][1]['engines'], $m['results'][1]['date']],
+            ['A & co', 'see xhere', ['google', 'bing'], '2026-11-02', ['wikipedia'], '']);
+        eq('meta: the engines that did not answer', $m['unresponsive'], [['engine' => 'google', 'reason' => 'CAPTCHA']]);
+        $q = $meta->search('silence', 1);
+        eq('meta: silence: nameless engines dropped, reasons cleaned', [$q['results'], $q['unresponsive'], $q['suggestions']],
+            [[], [['engine' => 'google', 'reason' => 'CAPTCHA'], ['engine' => 'bing', 'reason' => 'timeout']], ['a', 'b']]);
+        eq('meta: healthy', $meta->healthy(), true);
+        $mdown = new \AstrX\WebSearch\MetaSearchConfig();
+        $mdown->setBaseUrl('http://127.0.0.1:1');
+        eq('meta: down is ok=false and unhealthy', [(new \AstrX\WebSearch\MetaSearchClient($mdown))->search('x', 1)['ok'], (new \AstrX\WebSearch\MetaSearchClient($mdown))->healthy()], [false, false]);
+        $bad = new \AstrX\WebSearch\MetaSearchConfig();
+        $bad->setBaseUrl('file:///etc/passwd');
+        eq('meta: a base URL that is not http(s) falls back to loopback', $bad->baseUrl(), 'http://127.0.0.1:8888');
+
         $oldC = new WebSearchConfig();
         $oldC->setBaseUrl("http://localhost:$port");
         $old = (new WebSearchClient($oldC))->crawl();
