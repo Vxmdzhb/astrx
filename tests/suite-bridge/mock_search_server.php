@@ -31,6 +31,13 @@ if ($path === '/api/images') {
         ]]);
     return true;
 }
+// Reached as "localhost", the mock plays an engine from before the crawl
+// report: /api/crawl is an ordinary 404 page.
+if ($path === '/api/crawl' && str_starts_with((string) ($_SERVER['HTTP_HOST'] ?? ''), 'localhost')) {
+    http_response_code(404);
+    echo '<html>not found</html>';
+    return true;
+}
 if ($path === '/api/crawl') {
     header('Content-Type: application/json');
     echo json_encode(['seeds' => 3, 'last' => ['started' => 1700000000, 'finished' => 1700000600, 'error' => '',

@@ -95,6 +95,12 @@ foreach ([
 $page = (string) file_get_contents($vendor . 'module-search/Controller/SiteSearchController.php');
 check('the Search page drops tabs that are off', str_contains($page, '$this->sections->isOn($key)'));
 check('…and is not found with none on', str_contains($page, "if (\$available === []) {\n            return \$this->notFound();"));
+// An external bang leaves by a page of ours that moves on (Refresh), never by
+// a redirect: a browser holds a form's redirects to form-action 'self', and
+// Chrome and Firefox refused every external bang.
+check('an external bang leaves by a Refresh page, not a redirect',
+    preg_match('/external\(\)\[\$bang\[.name.\]\]\) && \$bang\[.rest.\] !== \'\'\) \{\s+\$this->leaveFor\(/', $page) === 1
+    && str_contains($page, "->set('Refresh', '0; url=' . \$to)"));
 $admin = (string) file_get_contents($vendor . 'module-search/Controller/AdminSearchController.php');
 check('Admin → Search saves the sections, gated on config.system',
     str_contains($admin, "'save_sections'") && preg_match('/function saveSections.*?CONFIG_SYSTEM.*?SearchSections/s', $admin) === 1);

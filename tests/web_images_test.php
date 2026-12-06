@@ -73,13 +73,15 @@ $adm = (string) file_get_contents($ws . 'Controller/AdminWebsearchController.php
 check('the last run is read from the engine', str_contains($adm, '$this->client->crawl()'));
 check('a run that never ends is told apart from one going on', str_contains($adm, "'admin.websearch.crawler.stuck'")
     && str_contains($adm, "'admin.websearch.crawler.running'"));
+check('an engine from before the report is told apart from one that is down',
+    str_contains($adm, "if (\$c['old']) {") && str_contains($adm, "'admin.websearch.crawler.old'"));
 check('approved sites say whether they are in the index', str_contains($adm, "'admin.websearch.in_index.pages'")
     && str_contains($adm, "'admin.websearch.in_index.failed'"));
 $admTpl = (string) file_get_contents($ws . 'resources/template/admin/admin_websearch.html');
 check('the decisions are open, with the index column', str_contains($admTpl, '<details open>') && str_contains($admTpl, '{{index_state}}'));
 foreach (['en', 'it'] as $lang) {
     $l = require $ws . "resources/lang/{$lang}/WebSearch.{$lang}.php";
-    $missing = array_filter(['admin.websearch.crawler', 'admin.websearch.crawler.never', 'admin.websearch.crawler.last',
+    $missing = array_filter(['admin.websearch.crawler', 'admin.websearch.crawler.never', 'admin.websearch.crawler.old', 'websearch.status.old', 'admin.websearch.crawler.last',
         'admin.websearch.crawler.failed', 'admin.websearch.crawler.how', 'admin.websearch.in_index.not_yet'],
         static fn(string $k): bool => !is_array($l) || !isset($l[$k]));
     check("{$lang}: the crawler's lines are translated", $missing === [], implode(', ', $missing));

@@ -179,9 +179,14 @@ namespace {
             [true, 3, 40, 1234, false]);
         eq('crawl: a problem without a host dropped, the reason tag-free', array_column($cr['last']['problems'] ?? [], 'example'),
             ['tls: SSL certificate problem']);
+        $oldC = new WebSearchConfig();
+        $oldC->setBaseUrl("http://localhost:$port");
+        $old = (new WebSearchClient($oldC))->crawl();
+        eq('crawl: an engine without the report is "old", not "down"', [$old['ok'], $old['old'], $old['last']], [false, true, null]);
+        eq('crawl: a live engine is not "old"', $cr['old'], false);
         $downC = new WebSearchConfig();
         $downC->setBaseUrl('http://127.0.0.1:1');
-        eq('crawl/images: engine down is ok=false', [(new WebSearchClient($downC))->crawl()['ok'], (new WebSearchClient($downC))->images('x', 1)['ok']], [false, false]);
+        eq('crawl/images: engine down is ok=false, and not "old"', [(new WebSearchClient($downC))->crawl()['ok'], (new WebSearchClient($downC))->crawl()['old'], (new WebSearchClient($downC))->images('x', 1)['ok']], [false, false, false]);
 
         // ---- 1c. seeding and explore ----------------------------------------
         echo "[websearch] seeding and explore\n";
