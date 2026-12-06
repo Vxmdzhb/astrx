@@ -1703,12 +1703,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/Vxmdzhb/module-websearch.git",
-                "reference": "1caf17d96abc03c353801676408eb5a3f50c2234"
+                "reference": "23ce4e57dec8e90607763a1aac11a70cd5548276"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Vxmdzhb/module-websearch/zipball/1caf17d96abc03c353801676408eb5a3f50c2234",
-                "reference": "1caf17d96abc03c353801676408eb5a3f50c2234",
+                "url": "https://api.github.com/repos/Vxmdzhb/module-websearch/zipball/23ce4e57dec8e90607763a1aac11a70cd5548276",
+                "reference": "23ce4e57dec8e90607763a1aac11a70cd5548276",
                 "shasum": ""
             },
             "require": {
@@ -1749,7 +1749,7 @@
                 "source": "https://github.com/Vxmdzhb/module-websearch/tree/main",
                 "issues": "https://github.com/Vxmdzhb/module-websearch/issues"
             },
-            "time": "2026-12-06T16:28:34+00:00"
+            "time": "2026-12-06T19:12:37+00:00"
         },
         {
             "name": "astrx/pagination",
