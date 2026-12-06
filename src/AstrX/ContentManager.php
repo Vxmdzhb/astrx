@@ -277,7 +277,7 @@ final class ContentManager
         // Controllers that stream their own bytes (captcha frame and image, media,
         // avatars) exit inside handle() and never get here, so the captcha iframe
         // keeps its own X-Frame-Options: SAMEORIGIN.
-        $this->emitSecurityHeaders();
+        $this->emitSecurityHeaders($request->attributes()->get('csp_remote_images') === true);
 
         $renderError = (new PageRenderer($this->injector, $this->config, $this->collector))
             ->render($page, $ctx, $request, $locale, $astrxRequestStarted);
@@ -360,9 +360,9 @@ final class ContentManager
         return new SecurityHeaders($this->config);
     }
 
-    private function emitSecurityHeaders(): void
+    private function emitSecurityHeaders(bool $remoteImages = false): void
     {
-        $this->securityHeaders()->emit($this->siteFlags());
+        $this->securityHeaders()->emit($this->siteFlags(), $remoteImages);
     }
 
     private function panicActive(): bool

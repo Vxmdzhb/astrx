@@ -19,6 +19,27 @@ if ($path === '/healthz') {
     return true;
 }
 
+// The clear-web engine's image vertical and crawl report: hostile on purpose.
+if ($path === '/api/images') {
+    header('Content-Type: application/json');
+    echo json_encode(['query' => $_GET['q'] ?? '', 'page' => (int) ($_GET['page'] ?? 1), 'limit' => (int) ($_GET['limit'] ?? 30),
+        'has_more' => true, 'results' => [
+            ['src' => 'https://img.example/a.png', 'alt' => '<b>A</b> &amp; boat', 'title' => '', 'page_url' => 'https://img.example/p', 'host' => 'Img.Example'],
+            ['src' => 'javascript:alert(1)', 'alt' => 'evil', 'title' => '', 'page_url' => 'https://img.example/p', 'host' => 'img.example'],
+            ['src' => 'https://img.example/b.png', 'alt' => '', 'title' => '', 'page_url' => 'data:text/html,x', 'host' => 'img.example'],
+            ['src' => 'https://img.example/dir/c.jpg', 'alt' => '', 'title' => '', 'page_url' => 'https://img.example/q', 'host' => 'bad host'],
+        ]]);
+    return true;
+}
+if ($path === '/api/crawl') {
+    header('Content-Type: application/json');
+    echo json_encode(['seeds' => 3, 'last' => ['started' => 1700000000, 'finished' => 1700000600, 'error' => '',
+        'seeded' => 3, 'fetched' => 40, 'indexed' => 35, 'errors' => 2, 'robots_blocked' => 1, 'unchanged' => 0, 'docs' => 1234,
+        'problems' => [['host' => 'news.example', 'errors' => 2, 'robots' => 0, 'example_url' => 'https://news.example/',
+                        'example' => '<i>tls</i>: SSL certificate problem'], ['host' => '', 'errors' => 1]]]]);
+    return true;
+}
+
 // The clear-web engine's site report and cached text: hostile on purpose.
 if ($path === '/api/site') {
     header('Content-Type: application/json');

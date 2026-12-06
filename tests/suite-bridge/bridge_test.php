@@ -166,6 +166,23 @@ namespace {
         eq('cached: a javascript: URL is refused', $web->cached('javascript:alert(1)')['found'], false);
         eq('cached: unknown page is "not found"', [$web->cached('https://example.com/zz')['ok'], $web->cached('https://example.com/zz')['found']], [true, false]);
 
+        // ---- 1b'. images and the crawl report -------------------------------
+        echo "[websearch] images and the crawl report\n";
+        $im = $web->images('boat', 2, 4);
+        eq('images: answered, next page known', [$im['ok'], $im['page'], $im['has_more']], [true, 2, true]);
+        eq('images: a javascript: picture and a data: page dropped', array_column($im['results'], 'src'),
+            ['https://img.example/a.png', 'https://img.example/dir/c.jpg']);
+        eq('images: caption decoded and tag-free; the file name when there is none', array_column($im['results'], 'caption'), ['A & boat', 'c.jpg']);
+        eq('images: host folded, a malformed one emptied', array_column($im['results'], 'host'), ['img.example', '']);
+        $cr = $web->crawl();
+        eq('crawl: the last run read', [$cr['ok'], $cr['seeds'], $cr['last']['fetched'] ?? null, $cr['last']['docs'] ?? null, $cr['last']['running'] ?? null],
+            [true, 3, 40, 1234, false]);
+        eq('crawl: a problem without a host dropped, the reason tag-free', array_column($cr['last']['problems'] ?? [], 'example'),
+            ['tls: SSL certificate problem']);
+        $downC = new WebSearchConfig();
+        $downC->setBaseUrl('http://127.0.0.1:1');
+        eq('crawl/images: engine down is ok=false', [(new WebSearchClient($downC))->crawl()['ok'], (new WebSearchClient($downC))->images('x', 1)['ok']], [false, false]);
+
         // ---- 1c. seeding and explore ----------------------------------------
         echo "[websearch] seeding and explore\n";
         $seeded = $web->seed(['https://small.example/', 'ftp://x/']);
