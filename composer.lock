@@ -157,12 +157,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/Vxmdzhb/cms.git",
-                "reference": "7b1c46bad15ac366b41d6d3d8c5194bb1b6389c5"
+                "reference": "c30ed6ad85e40d76cf962cd262c020162b6ecb0c"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Vxmdzhb/cms/zipball/7b1c46bad15ac366b41d6d3d8c5194bb1b6389c5",
-                "reference": "7b1c46bad15ac366b41d6d3d8c5194bb1b6389c5",
+                "url": "https://api.github.com/repos/Vxmdzhb/cms/zipball/c30ed6ad85e40d76cf962cd262c020162b6ecb0c",
+                "reference": "c30ed6ad85e40d76cf962cd262c020162b6ecb0c",
                 "shasum": ""
             },
             "require": {
@@ -229,7 +229,7 @@
                 "source": "https://github.com/Vxmdzhb/cms/tree/main",
                 "issues": "https://github.com/Vxmdzhb/cms/issues"
             },
-            "time": "2026-12-06T11:20:42+00:00"
+            "time": "2026-12-07T05:21:55+00:00"
         },
         {
             "name": "astrx/config",
@@ -1483,12 +1483,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/Vxmdzhb/module-suiteadmin.git",
-                "reference": "48699eb8c300cfe34de3852c8d2f520281c303f3"
+                "reference": "b1f496947aa63cbc014496131d70e448d0b7204a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Vxmdzhb/module-suiteadmin/zipball/48699eb8c300cfe34de3852c8d2f520281c303f3",
-                "reference": "48699eb8c300cfe34de3852c8d2f520281c303f3",
+                "url": "https://api.github.com/repos/Vxmdzhb/module-suiteadmin/zipball/b1f496947aa63cbc014496131d70e448d0b7204a",
+                "reference": "b1f496947aa63cbc014496131d70e448d0b7204a",
                 "shasum": ""
             },
             "require": {
@@ -1500,6 +1500,7 @@
                 "astrx/i18n": "self.version",
                 "astrx/kernel": "self.version",
                 "astrx/module": "self.version",
+                "astrx/pagination": "self.version",
                 "astrx/result": "self.version",
                 "astrx/routing": "self.version",
                 "astrx/session": "self.version",
@@ -1528,7 +1529,7 @@
                 "source": "https://github.com/Vxmdzhb/module-suiteadmin/tree/main",
                 "issues": "https://github.com/Vxmdzhb/module-suiteadmin/issues"
             },
-            "time": "2026-12-07T02:56:54+00:00"
+            "time": "2026-12-07T05:22:08+00:00"
         },
         {
             "name": "astrx/module-tipline",
@@ -1703,12 +1704,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/Vxmdzhb/module-websearch.git",
-                "reference": "e507e12e9eb193e629c7e9b55db6c724694baf52"
+                "reference": "c0d2db9b7f2d0c86759b45c65985baee92c4c0db"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Vxmdzhb/module-websearch/zipball/e507e12e9eb193e629c7e9b55db6c724694baf52",
-                "reference": "e507e12e9eb193e629c7e9b55db6c724694baf52",
+                "url": "https://api.github.com/repos/Vxmdzhb/module-websearch/zipball/c0d2db9b7f2d0c86759b45c65985baee92c4c0db",
+                "reference": "c0d2db9b7f2d0c86759b45c65985baee92c4c0db",
                 "shasum": ""
             },
             "require": {
@@ -1721,6 +1722,7 @@
                 "astrx/kernel": "self.version",
                 "astrx/module": "self.version",
                 "astrx/module-search": "self.version",
+                "astrx/pagination": "self.version",
                 "astrx/result": "self.version",
                 "astrx/routing": "self.version",
                 "astrx/session": "self.version",
@@ -1749,7 +1751,7 @@
                 "source": "https://github.com/Vxmdzhb/module-websearch/tree/main",
                 "issues": "https://github.com/Vxmdzhb/module-websearch/issues"
             },
-            "time": "2026-12-07T02:56:50+00:00"
+            "time": "2026-12-07T05:22:00+00:00"
         },
         {
             "name": "astrx/pagination",
@@ -1757,12 +1759,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/Vxmdzhb/pagination.git",
-                "reference": "70cf239917dbc49f2dd9f57ed274fc0107b24f48"
+                "reference": "730abc7cfabba2363c22acb5acfdf4cc6a7fb866"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Vxmdzhb/pagination/zipball/70cf239917dbc49f2dd9f57ed274fc0107b24f48",
-                "reference": "70cf239917dbc49f2dd9f57ed274fc0107b24f48",
+                "url": "https://api.github.com/repos/Vxmdzhb/pagination/zipball/730abc7cfabba2363c22acb5acfdf4cc6a7fb866",
+                "reference": "730abc7cfabba2363c22acb5acfdf4cc6a7fb866",
                 "shasum": ""
             },
             "require": {
@@ -1771,6 +1773,11 @@
             },
             "default-branch": true,
             "type": "library",
+            "extra": {
+                "astrx": {
+                    "resources": "resources"
+                }
+            },
             "autoload": {
                 "psr-4": {
                     "AstrX\\Pagination\\": ""
@@ -1790,7 +1797,7 @@
                 "source": "https://github.com/Vxmdzhb/pagination/tree/main",
                 "issues": "https://github.com/Vxmdzhb/pagination/issues"
             },
-            "time": "2026-11-01T11:27:23+00:00"
+            "time": "2026-12-07T05:21:46+00:00"
         },
         {
             "name": "astrx/result",
