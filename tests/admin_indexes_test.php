@@ -64,8 +64,8 @@ foreach ($pages as $name => [$tplFile, $ctlFile, $langPattern]) {
     check('every action is handled by the controller', $unknown === [], implode(', ', $unknown));
     check('no GET form changes anything', preg_match('#<form method="GET"[^>]*>(?:(?!</form>).)*name="action"#s', $tpl) !== 1);
 
-    // 2. going back
-    check('the way back is rebuilt from known fields', str_contains($ctl, 'private function backTo(array $posted')
+    // 2. going back (Admin → Web search has no list forms now: its index is on Admin → Engines)
+    check('the way back is rebuilt from known fields', $name === 'websearch' && !str_contains($tpl, 'back_view') || str_contains($ctl, 'private function backTo(array $posted')
         && str_contains($ctl, "self::mStr(\$posted, 'back_view', '')") && !preg_match("/redirect\\(self::mStr\\(\\\$posted/", $ctl));
 
     // 3. labels
@@ -83,6 +83,17 @@ foreach ($pages as $name => [$tplFile, $ctlFile, $langPattern]) {
     check('engine text is never printed raw', preg_match('/\{\{\{|\{\{&(?!sid_input)/', $tpl) !== 1);
 }
 
+echo "[the web index is on Admin → Engines]\n";
+$sTpl = (string) file_get_contents($pages['suiteadmin'][0]);
+$sCtl = (string) file_get_contents($pages['suiteadmin'][1]);
+$wCtl = (string) file_get_contents($pages['websearch'][1]);
+check('Engines has the web index and what was taken out of it', str_contains($sCtl, "'web', 'web_removed'") && str_contains($sCtl, "'web', 'onion'  => \$this->indexView(\$view)"));
+check('one list for both engines: sites, all pages together, or one site', str_contains($sTpl, '{{#idx_sites_mode}}') && str_contains($sTpl, '{{#idx_all}}')
+    && str_contains($sTpl, '{{#idx_of_host}}') && str_contains($sCtl, "self::queryStr(\$this->request, 'show') === 'pages'"));
+check('the title has its own column, for sites and pages', substr_count($sTpl, '<th>{{col_title}}</th>') === 2);
+check('Admin → Web search links there instead of keeping a copy', str_contains($wCtl, "toPage(\$this->t->t('WORDING_ADMIN_SUITE'), ['view' => \$engineView])")
+    && !str_contains($wCtl, 'function indexView'));
+
 echo "[prefixed keys]\n";
 foreach (['en', 'it'] as $lang) {
     $w = require $v . "module-websearch/resources/lang/{$lang}/WebSearch.{$lang}.php";
@@ -91,7 +102,7 @@ foreach (['en', 'it'] as $lang) {
     foreach (['overview', 'seeds', 'index', 'removed'] as $k) {
         $need[] = [$w, "admin.websearch.view.{$k}"];
     }
-    foreach (['status', 'onion', 'onion_seeds', 'onion_removed', 'torrents'] as $k) {
+    foreach (['status', 'web', 'web_removed', 'onion', 'onion_seeds', 'onion_removed', 'torrents'] as $k) {
         $need[] = [$s, "suiteadmin.view.{$k}"];
     }
     foreach (['all', 'active', 'blocked', 'trapped', 'dead'] as $k) {
@@ -114,7 +125,7 @@ check('the package is among the resource roots', str_contains((string) file_get_
 foreach ([
     'news'      => [dirname(__DIR__) . '/resources/template/main.html', '{{#news_pager}}{{> pagination}}{{/news_pager}}'],
     'comments'  => [$v . 'cms/resources/template/partials/comments.html', '{{#comments_pager}}{{> pagination}}{{/comments_pager}}'],
-    'web index' => [$pages['websearch'][0], '{{#index_pager}}{{> pagination}}{{/index_pager}}'],
+    'web search admin has no copy of the index' => [$pages['websearch'][0], '{{#view_seeds}}'],
     'engines'   => [$pages['suiteadmin'][0], '{{#list_pager}}{{> pagination}}{{/list_pager}}'],
 ] as $what => [$file, $needle]) {
     check("{$what} pages with it", str_contains((string) file_get_contents($file), $needle));

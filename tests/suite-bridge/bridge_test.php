@@ -215,28 +215,37 @@ namespace {
         eq('crawl/images: engine down is ok=false, and not "old"', [(new WebSearchClient($downC))->crawl()['ok'], (new WebSearchClient($downC))->crawl()['old'], (new WebSearchClient($downC))->images('x', 1)['ok']], [false, false, false]);
 
         // ---- 1b''. the admin's lists of the index ---------------------------
-        echo "[websearch] the admin's lists, and taking things out\n";
-        $hs = $web->hosts('co ast', 'host', 3);
+        echo "[websearch] the admin's lists (Admin → Engines), and taking things out\n";
+        $sac = new \AstrX\SuiteAdmin\SuiteAdminConfig();
+        $sac->setWebsearchBaseUrl("http://127.0.0.1:$port");
+        $sa = new \AstrX\SuiteAdmin\SuiteAdminClient($sac);
+        $hs = $sa->webHosts('co ast', 'host', 3);
         eq('hosts: answered, malformed hosts dropped, case folded, counts clamped',
-            [$hs['ok'], $hs['total'], $hs['page'], array_column($hs['hosts'], 'host'), array_column($hs['hosts'], 'pages'), array_column($hs['hosts'], 'last_fetched')],
-            [true, 120, 3, ['coast.test', 'b.example'], [12, 0], [1700000000, 0]]);
-        eq('hosts: the front page title, tag-free; none is empty', array_column($hs['hosts'], 'title'), ['Coast & walks', '']);
-        $ps = $web->pages('Coast.Test', '', 1);
-        eq('pages: markup stripped, a javascript: page gets no link, an empty one is dropped',
-            [array_column($ps['pages'], 'title'), array_column($ps['pages'], 'url'), array_column($ps['pages'], 'href')],
-            [['Walks & lights', 'evil'], ['http://coast.test/a', 'javascript:alert(1)'], ['http://coast.test/a', '#']]);
+            [$hs['ok'], $hs['total'], array_column($hs['hosts'], 'host'), array_column($hs['hosts'], 'pages'), array_column($hs['hosts'], 'last_fetched')],
+            [true, 120, ['coast.test', 'b.example'], [12, 0], [1700000000, 0]]);
+        eq('hosts: the title, tag-free; none is empty', array_column($hs['hosts'], 'title'), ['Coast & walks', '']);
+        $ps = $sa->webPages('', '', 1);
+        eq('pages (all sites): markup stripped, each with its site, an empty one dropped',
+            [array_column($ps['pages'], 'title'), array_column($ps['pages'], 'url'), array_column($ps['pages'], 'host')],
+            [['Walks & lights', 'evil'], ['http://coast.test/a', 'javascript:alert(1)'], ['coast.test', '']]);
+        eq('a javascript: page gets no link', array_map([\AstrX\SuiteAdmin\SuiteAdminClient::class, 'safeHref'], array_column($ps['pages'], 'url')),
+            ['http://coast.test/a', '#']);
         eq('seeds: strings only, tag-free, empties dropped', $web->seeds(), ['ok' => true, 'seeds' => ['https://a.example/', 'x']]);
         eq('remove seeds: one request, the count answered', $web->removeSeeds(['https://a.example/', 'https://b.example/']), ['ok' => true, 'removed' => 2]);
         eq('remove seeds: nothing sends nothing', $web->removeSeeds([]), ['ok' => true, 'removed' => 0]);
-        eq('exclude a site: it leaves the seed file too', $web->exclude('host', 'coast.test', true), ['ok' => true, 'changed' => true, 'seeds_removed' => 2]);
-        eq('allow a page', $web->exclude('url', 'https://ex.com/p', false), ['ok' => true, 'changed' => true, 'seeds_removed' => 0]);
-        eq('a refused value is ok=false', $web->exclude('host', 'bad', true)['ok'], false);
-        eq('excluded: malformed hosts and non-strings dropped', $web->excluded(), ['ok' => true, 'hosts' => ['reddit.com'], 'urls' => ['https://ex.com/p']]);
+        eq('remove a site: it leaves the seed file too', $sa->webRemove('host', 'Coast.Test', true), ['status' => 'done', 'seeds' => 2]);
+        eq('allow a page', $sa->webRemove('url', 'https://ex.com/p', false), ['status' => 'done', 'seeds' => 0]);
+        eq('refused: by the engine, or before asking', [$sa->webRemove('host', 'bad', true)['status'], $sa->webRemove('host', 'a b', true)['status'],
+            $sa->webRemove('url', 'javascript:alert(1)', true)['status']], ['invalid', 'invalid', 'invalid']);
+        eq('taken out: malformed hosts and non-strings dropped', $sa->webRemoved(), ['ok' => true, 'hosts' => ['reddit.com'], 'urls' => ['https://ex.com/p']]);
+        $dsc = new \AstrX\SuiteAdmin\SuiteAdminConfig();
+        $dsc->setWebsearchBaseUrl('http://127.0.0.1:1');
+        $dsa = new \AstrX\SuiteAdmin\SuiteAdminClient($dsc);
         $dead2 = new WebSearchConfig();
         $dead2->setBaseUrl('http://127.0.0.1:1');
         $d2 = new WebSearchClient($dead2);
-        eq('lists and removals: engine down is ok=false', [$d2->hosts('', '', 1)['ok'], $d2->pages('a.example', '', 1)['ok'], $d2->seeds()['ok'],
-            $d2->excluded()['ok'], $d2->exclude('host', 'a.example', true)['ok'], $d2->removeSeeds(['x'])['ok']], [false, false, false, false, false, false]);
+        eq('lists and removals: engine down', [$dsa->webHosts('', '', 1)['ok'], $dsa->webPages('a.example', '', 1)['ok'], $d2->seeds()['ok'],
+            $dsa->webRemoved()['ok'], $dsa->webRemove('host', 'a.example', true)['status'], $d2->removeSeeds(['x'])['ok']], [false, false, false, false, 'unreachable', false]);
 
         // ---- 1c. seeding and explore ----------------------------------------
         echo "[websearch] seeding and explore\n";
