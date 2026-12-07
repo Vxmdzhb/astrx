@@ -1427,12 +1427,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/Vxmdzhb/module-search.git",
-                "reference": "2f2ecc4f014c37ac19fcdf8dd39bdc5e4ab90a50"
+                "reference": "499d427b953d1afb6a3a82c62796ff2d4dbf3639"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Vxmdzhb/module-search/zipball/2f2ecc4f014c37ac19fcdf8dd39bdc5e4ab90a50",
-                "reference": "2f2ecc4f014c37ac19fcdf8dd39bdc5e4ab90a50",
+                "url": "https://api.github.com/repos/Vxmdzhb/module-search/zipball/499d427b953d1afb6a3a82c62796ff2d4dbf3639",
+                "reference": "499d427b953d1afb6a3a82c62796ff2d4dbf3639",
                 "shasum": ""
             },
             "require": {
@@ -1475,7 +1475,7 @@
                 "source": "https://github.com/Vxmdzhb/module-search/tree/main",
                 "issues": "https://github.com/Vxmdzhb/module-search/issues"
             },
-            "time": "2026-12-07T01:51:50+00:00"
+            "time": "2026-12-07T10:34:24+00:00"
         },
         {
             "name": "astrx/module-suiteadmin",
@@ -1704,12 +1704,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/Vxmdzhb/module-websearch.git",
-                "reference": "73d71e109e83596f604f52c879b9f0641a1568cd"
+                "reference": "a525961ffde34bf8a32a13885004ac52c96f559e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Vxmdzhb/module-websearch/zipball/73d71e109e83596f604f52c879b9f0641a1568cd",
-                "reference": "73d71e109e83596f604f52c879b9f0641a1568cd",
+                "url": "https://api.github.com/repos/Vxmdzhb/module-websearch/zipball/a525961ffde34bf8a32a13885004ac52c96f559e",
+                "reference": "a525961ffde34bf8a32a13885004ac52c96f559e",
                 "shasum": ""
             },
             "require": {
@@ -1750,7 +1750,7 @@
                 "source": "https://github.com/Vxmdzhb/module-websearch/tree/main",
                 "issues": "https://github.com/Vxmdzhb/module-websearch/issues"
             },
-            "time": "2026-12-07T06:10:07+00:00"
+            "time": "2026-12-07T10:34:30+00:00"
         },
         {
             "name": "astrx/pagination",
