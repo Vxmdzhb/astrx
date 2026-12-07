@@ -19,6 +19,41 @@ if ($path === '/healthz') {
     return true;
 }
 
+// The admin's lists of the index, and taking things out: hostile on purpose.
+$json = static function (mixed $v): bool { header('Content-Type: application/json'); echo json_encode($v); return true; };
+if ($path === '/api/hosts') {
+    return $json(['total' => 120, 'page' => (int) ($_GET['page'] ?? 1), 'limit' => (int) ($_GET['limit'] ?? 50), 'hosts' => [
+        ['host' => 'Coast.Test', 'pages' => 12, 'last_fetched' => 1700000000.7],
+        ['host' => 'bad host<script>', 'pages' => 1, 'last_fetched' => 0],
+        ['host' => 'b.example', 'pages' => -3, 'last_fetched' => 'x'],
+        'nonsense',
+    ], 'echo' => ($_GET['q'] ?? '') . '|' . ($_GET['sort'] ?? '')]);
+}
+if ($path === '/api/pages') {
+    return $json(['total' => 2, 'page' => 1, 'limit' => 50, 'pages' => [
+        ['url' => 'http://coast.test/<b>a</b>', 'title' => '<i>Walks</i> &amp; lights', 'fetched_at' => 1700000000, 'status' => 200],
+        ['url' => 'javascript:alert(1)', 'title' => 'evil', 'fetched_at' => 1, 'status' => 200],
+        ['url' => '', 'title' => 'no address'],
+    ]]);
+}
+if ($path === '/api/seeds') {
+    return $json(['seeds' => ['https://a.example/', '<script>x</script>', 7, '']]);
+}
+if ($path === '/api/excluded') {
+    return $json(['hosts' => ['Reddit.com', 'bad host'], 'urls' => ['https://ex.com/p', ['x']]]);
+}
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($path, ['/api/seeds/remove', '/api/exclude', '/api/allow'], true)) {
+    $q = (string) ($_SERVER['QUERY_STRING'] ?? '');
+    if ($path === '/api/seeds/remove') {
+        return $json(['removed' => substr_count($q, 'url=')]);
+    }
+    if (str_contains($q, 'host=bad')) {
+        http_response_code(400);
+        return $json(['error' => 'not a host']);
+    }
+    return $json(['changed' => true, 'seeds_removed' => $path === '/api/exclude' && str_contains($q, 'host=') ? 2 : 0]);
+}
+
 // Asking for a crawl run.
 if ($path === '/api/crawl-now' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     header('Content-Type: application/json');

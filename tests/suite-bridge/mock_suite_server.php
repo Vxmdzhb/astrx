@@ -364,6 +364,66 @@ if ($path === '/api/mirror-sets') {
     send_json($filter === 'contested' ? ['total' => 0, 'sets' => []] : ['total' => 1, 'sets' => [$mirrorSet, ['members' => []]]]);
     return true;
 }
+// onioncrawler: the admin's lists, the seed file and removals; torrentds:
+// removals. Hostile on purpose; the POSTs of /remove and /allow need the token.
+$authOk = (isset($_SERVER['HTTP_AUTHORIZATION']) ? $_SERVER['HTTP_AUTHORIZATION'] : '') === 'Bearer mirror-token-0123456789';
+if ($path === '/api/hosts') {
+    send_json(['total' => 3, 'page' => 1, 'limit' => 50, 'hosts' => [
+        ['host' => $MA, 'state' => 'active', 'reason' => null, 'pages' => 4, 'errors' => 0, 'up' => true, 'last_ok' => 1700000000.5],
+        ['host' => 'evil<script>.onion', 'state' => 'active', 'pages' => 1],
+        ['host' => $MB, 'state' => 'blocked', 'reason' => '<b>admin-removed</b>', 'pages' => -1, 'errors' => 2, 'up' => 'yes', 'last_ok' => null],
+    ], 'echo' => ($_GET['state'] ?? '') . '|' . ($_GET['sort'] ?? '')]);
+    return true;
+}
+if ($path === '/api/pages') {
+    send_json(['total' => 1, 'pages' => [['url' => 'http://' . $MA . '/<i>x</i>', 'host' => $MA, 'title' => "A\x01 <b>page</b>", 'fetched_at' => 1700000000, 'status' => 200], ['url' => null]]]);
+    return true;
+}
+if ($path === '/api/seeds') {
+    send_json(['file' => true, 'seeds' => ['http://' . $MA . '/', '<s>', 5], 'queued_total' => 7, 'queued' => [
+        ['url' => 'http://' . $MB . '/', 'status' => 'error', 'error' => '<b>host-blocked</b>', 'enqueued_at' => 1700000000.9],
+        ['url' => '', 'status' => 'done'],
+    ]]);
+    return true;
+}
+if ($path === '/seeds/add' || $path === '/seeds/remove') {
+    $raw = (string) file_get_contents('php://input');
+    if (str_contains($raw, 'example.com')) {
+        send_json(['error' => 'not an onion address'], 400);
+    } elseif (str_contains($raw, 'big')) {
+        send_json(['error' => 'too big'], 413);
+    } else {
+        send_json(['changed' => !str_contains($raw, 'again')]);
+    }
+    return true;
+}
+if ($path === '/api/removed') {
+    if (isset($_GET['torrents'])) {
+        send_json(['infohashes' => [$IH1, 'zz', strtoupper($IH2)]]);
+    } else {
+        send_json(['hosts' => [$MA, '<b>x</b>'], 'urls' => ['http://' . $MA . '/p', 9]]);
+    }
+    return true;
+}
+if ($path === '/remove' || $path === '/allow') {
+    if (!$authOk) {
+        send_json(['error' => 'auth required'], 401);
+        return true;
+    }
+    $raw = (string) file_get_contents('php://input');
+    $log = getenv('MOCK_MIRROR_LOG');
+    if (is_string($log) && $log !== '') {
+        @file_put_contents($log, json_encode(['path' => $path, 'body' => $raw], JSON_UNESCAPED_SLASHES));
+    }
+    send_json(['changed' => true, 'pages_removed' => $path === '/remove' ? 4 : 0]);
+    return true;
+}
+if ($path === '/api/remove' && $method === 'POST') {
+    $ih = $_GET['infohash'] ?? '';
+    send_json($ih === $IH1 ? ['added' => true, 'gone' => true] : ['error' => 'not an infohash'], $ih === $IH1 ? 200 : 400);
+    return true;
+}
+
 if ($path === '/purge-set' || $path === '/purge' || $path === '/mirrors/pin') {
     $authHdr = isset($_SERVER['HTTP_AUTHORIZATION']) && is_string($_SERVER['HTTP_AUTHORIZATION']) ? $_SERVER['HTTP_AUTHORIZATION'] : '';
     if ($method !== 'POST' || $authHdr !== 'Bearer mirror-token-0123456789') {

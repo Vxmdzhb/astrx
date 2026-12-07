@@ -384,6 +384,7 @@ namespace {
         $scTok->setOnioncrawlerBaseUrl($mockBase);
         $scTok->setOnioncrawlerAdminToken('wrong-token-0123456789');
         eq('purge with a wrong token', (new SuiteAdminClient($scTok))->purgeMirrorSet($MA)['status'], 'forbidden');
+        $scTokWrong = clone $scTok;
         $scTok->setOnioncrawlerAdminToken(' mirror-token-0123456789 ');
         $tokClient = new SuiteAdminClient($scTok);
         eq('purge an invalid host', $tokClient->purgeMirrorSet('x.onion')['status'], 'invalid');
@@ -401,6 +402,46 @@ namespace {
         $scDeadTok->setOnioncrawlerBaseUrl('http://127.0.0.1:1');
         $scDeadTok->setOnioncrawlerAdminToken('mirror-token-0123456789');
         eq('pin: engine down', (new SuiteAdminClient($scDeadTok))->pinMirrorRoot($MA, false), 'unreachable');
+
+        echo "[suiteadmin] the onion and torrent indexes: lists and removals\n";
+        $oh = $suite->onionHosts('', 'nonsense', 'nonsense', 1);
+        eq('onion hosts: a malformed host dropped, fields cleaned and clamped',
+            [$oh['ok'], $oh['total'], array_column($oh['hosts'], 'host'), array_column($oh['hosts'], 'reason'), array_column($oh['hosts'], 'pages'),
+             array_column($oh['hosts'], 'up'), array_column($oh['hosts'], 'last_ok')],
+            [true, 3, [$MA, $MB], ['', 'admin-removed'], [4, 0], [true, false], [1700000000, 0]]);
+        $op = $suite->onionPages($MA, '', 1);
+        eq('onion pages: markup and control characters dropped, an empty row dropped',
+            [array_column($op['pages'], 'url'), array_column($op['pages'], 'title')], [['http://' . $MA . '/x'], ['A page']]);
+        $os = $suite->onionSeeds(1);
+        eq('onion seeds: the file and the queued rows, cleaned',
+            [$os['file'], $os['seeds'], $os['queued_total'], $os['queued']],
+            [true, ['http://' . $MA . '/'], 7, [['url' => 'http://' . $MB . '/', 'status' => 'error', 'error' => 'host-blocked', 'enqueued_at' => 1700000000]]]);
+        eq('seed file: added, already there, refused, too big', [$suite->onionSeedFile('http://' . $MA . '/', true),
+            $suite->onionSeedFile('http://again.onion/', true), $suite->onionSeedFile('https://example.com/', true), $suite->onionSeedFile('http://big.onion/', false)],
+            ['done', 'unchanged', 'invalid', 'too_big']);
+        eq('removals need the token', $suite->onionRemove('host', $MA, true), ['status' => 'no_token', 'pages' => 0]);
+        eq('remove with a wrong token', (new SuiteAdminClient($scTokWrong))->onionRemove('host', $MA, true)['status'], 'forbidden');
+        eq('remove: not an onion host or page is refused before any request',
+            [$tokClient->onionRemove('host', 'example.com', true)['status'], $tokClient->onionRemove('url', 'javascript:alert(1)', true)['status'],
+             $tokClient->onionRemove('url', 'http://example.com/', true)['status']], ['invalid', 'invalid', 'invalid']);
+        eq('remove a host', $tokClient->onionRemove('host', strtoupper($MA), true), ['status' => 'done', 'pages' => 4]);
+        $sent = json_decode((string) @file_get_contents($mirrorLog), true);
+        eq('remove a host: sent to /remove, normalised', $sent, ['path' => '/remove', 'body' => 'host=' . $MA]);
+        eq('allow a page', $tokClient->onionRemove('url', 'http://' . $MA . '/p?a=1&b=2', false), ['status' => 'done', 'pages' => 0]);
+        $sent = json_decode((string) @file_get_contents($mirrorLog), true);
+        eq('allow a page: sent to /allow, encoded', $sent, ['path' => '/allow', 'body' => 'url=' . rawurlencode('http://' . $MA . '/p?a=1&b=2')]);
+        eq('removed: hostile entries dropped', $suite->onionRemoved(), ['ok' => true, 'hosts' => [$MA], 'urls' => ['http://' . $MA . '/p']]);
+        $tl = $suite->torrents('', 1);
+        eq('torrents: a bogus infohash dropped, names without markup', [$tl['ok'], array_column($tl['torrents'], 'infohash')], [true, [$IH1, $IH2]]);
+        noMarkup('torrents: name', $tl['torrents'][0]['name']);
+        eq('remove a torrent', [$suite->removeTorrent(strtoupper($IH1)), $suite->removeTorrent($IH2), $suite->removeTorrent('nope')], ['done', 'invalid', 'invalid']);
+        $scDeadAll = clone $scDeadTok;
+        $scDeadAll->setTorrentdsBaseUrl('http://127.0.0.1:1');
+        $deadAll = new SuiteAdminClient($scDeadAll);
+        eq('lists and removals: engine down', [$deadAll->onionHosts('', '', '', 1)['ok'], $deadAll->onionPages($MA, '', 1)['ok'], $deadAll->onionSeeds(1)['ok'],
+            $deadAll->onionSeedFile('http://' . $MA . '/', true), $deadAll->onionRemove('host', $MA, true)['status'], $deadAll->onionRemoved()['ok'],
+            $deadAll->removeTorrent($IH1), $deadAll->torrents('', 1)['ok'], $deadAll->removedTorrents()['ok']],
+            [false, false, false, 'unreachable', 'unreachable', false, 'unreachable', false, false]);
 
         echo "[suiteadmin] onion-seed control: unreachable engine\n";
         $scDead = new SuiteAdminConfig();

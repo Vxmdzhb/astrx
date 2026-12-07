@@ -214,6 +214,29 @@ namespace {
         $downC->setBaseUrl('http://127.0.0.1:1');
         eq('crawl/images: engine down is ok=false, and not "old"', [(new WebSearchClient($downC))->crawl()['ok'], (new WebSearchClient($downC))->crawl()['old'], (new WebSearchClient($downC))->images('x', 1)['ok']], [false, false, false]);
 
+        // ---- 1b''. the admin's lists of the index ---------------------------
+        echo "[websearch] the admin's lists, and taking things out\n";
+        $hs = $web->hosts('co ast', 'host', 3);
+        eq('hosts: answered, malformed hosts dropped, case folded, counts clamped',
+            [$hs['ok'], $hs['total'], $hs['page'], array_column($hs['hosts'], 'host'), array_column($hs['hosts'], 'pages'), array_column($hs['hosts'], 'last_fetched')],
+            [true, 120, 3, ['coast.test', 'b.example'], [12, 0], [1700000000, 0]]);
+        $ps = $web->pages('Coast.Test', '', 1);
+        eq('pages: markup stripped, a javascript: page gets no link, an empty one is dropped',
+            [array_column($ps['pages'], 'title'), array_column($ps['pages'], 'url'), array_column($ps['pages'], 'href')],
+            [['Walks & lights', 'evil'], ['http://coast.test/a', 'javascript:alert(1)'], ['http://coast.test/a', '#']]);
+        eq('seeds: strings only, tag-free, empties dropped', $web->seeds(), ['ok' => true, 'seeds' => ['https://a.example/', 'x']]);
+        eq('remove seeds: one request, the count answered', $web->removeSeeds(['https://a.example/', 'https://b.example/']), ['ok' => true, 'removed' => 2]);
+        eq('remove seeds: nothing sends nothing', $web->removeSeeds([]), ['ok' => true, 'removed' => 0]);
+        eq('exclude a site: it leaves the seed file too', $web->exclude('host', 'coast.test', true), ['ok' => true, 'changed' => true, 'seeds_removed' => 2]);
+        eq('allow a page', $web->exclude('url', 'https://ex.com/p', false), ['ok' => true, 'changed' => true, 'seeds_removed' => 0]);
+        eq('a refused value is ok=false', $web->exclude('host', 'bad', true)['ok'], false);
+        eq('excluded: malformed hosts and non-strings dropped', $web->excluded(), ['ok' => true, 'hosts' => ['reddit.com'], 'urls' => ['https://ex.com/p']]);
+        $dead2 = new WebSearchConfig();
+        $dead2->setBaseUrl('http://127.0.0.1:1');
+        $d2 = new WebSearchClient($dead2);
+        eq('lists and removals: engine down is ok=false', [$d2->hosts('', '', 1)['ok'], $d2->pages('a.example', '', 1)['ok'], $d2->seeds()['ok'],
+            $d2->excluded()['ok'], $d2->exclude('host', 'a.example', true)['ok'], $d2->removeSeeds(['x'])['ok']], [false, false, false, false, false, false]);
+
         // ---- 1c. seeding and explore ----------------------------------------
         echo "[websearch] seeding and explore\n";
         $seeded = $web->seed(['https://small.example/', 'ftp://x/']);
