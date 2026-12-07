@@ -172,6 +172,10 @@ if (!extension_loaded('pdo_mysql') || env('DB_USER') === '') {
     foreach ($tables[0] as $sql) {
         $pdo->exec($sql);
     }
+    $msSql = (string) file_get_contents("{$root}/module-gitbrowse/resources/sql/migrate_zzzzzzzzz_gitbrowse_milestones.sql");
+    foreach (array_filter(array_map('trim', explode(';', (string) preg_replace('/^--.*$/m', '', $msSql)))) as $sql) {
+        $pdo->exec($sql);
+    }
 
     $alice = str_repeat('a1', 16);
     $bob   = str_repeat('b2', 16);
@@ -278,6 +282,28 @@ if (!extension_loaded('pdo_mysql') || env('DB_USER') === '') {
         && ($repos->issue($proj['id'], 1)['state'] ?? '') === 'closed' && ($repos->issue($proj['id'], 1)['closed_at'] ?? '') !== '');
     check('someone else may not close it', $forge->setState($proj, $i3, $bob, false, 'closed') === 'forbidden');
     check('the owner may', $forge->setState($proj, $i3, $alice, false, 'closed') === '');
+
+    // milestones
+    check('a milestone needs a title', $forge->addMilestone($proj, ' / ', '') === 'milestone');
+    check('…and a real due date', $forge->addMilestone($proj, 'v1', '2027-02-30') === 'due');
+    check('a milestone is added', $forge->addMilestone($proj, 'v1', '2027-01-31') === '' && $forge->addMilestone($proj, 'Later', '') === '');
+    $ms = $repos->milestones($proj['id']);
+    check('dated milestones come first', array_column($ms, 'title') === ['v1', 'Later'] && $ms[0]['due'] === '2027-01-31' && $ms[1]['due'] === '');
+    $v1 = $ms[0]['id'];
+    $i1 = $repos->issue($proj['id'], 1);
+    $i2 = $repos->issue($proj['id'], 2);
+    assert($i1 !== null && $i2 !== null);
+    check('only the owner puts an issue in a milestone', $forge->triage($proj, $i2, $bob, false, [], '', $v1) === 'forbidden');
+    check('the owner does', $forge->triage($proj, $i1, $alice, false, [], '', $v1) === '' && $forge->triage($proj, $i2, $alice, false, [], '', $v1) === '');
+    $ms = $repos->milestones($proj['id']);
+    check('the milestone counts open and closed issues', $ms[0]['open'] === 1 && $ms[0]['closed'] === 1, json_encode($ms[0]));
+    check('the issue list filters by milestone', $repos->issueCount($proj['id'], 'open', 0, $v1) === 1
+        && count($repos->issues($proj['id'], 'closed', 0, 10, 0, $v1)) === 1
+        && ($repos->issue($proj['id'], 1)['milestone'] ?? '') === 'v1');
+    check('another repository\'s milestone is refused', $repos->setIssueMilestone($i2['id'], $proj['id'] + 1000, $v1)
+        && ($repos->issue($proj['id'], 2)['milestone_id'] ?? -1) === 0);
+    check('a milestone closes', $repos->setMilestoneState($v1, $proj['id'], 'closed') && $repos->milestones($proj['id'])[1]['state'] === 'closed');
+    check('deleting it clears its issues', $repos->deleteMilestone($v1, $proj['id']) && ($repos->issue($proj['id'], 1)['milestone_id'] ?? -1) === 0);
     check('staff may reopen', $forge->setState($proj, $i3, $bob, true, 'open') === '');
     check('a comment is added', $forge->comment($proj, $i1, $alice, 'Thanks!') === '' && count($repos->comments($i1['id'])) === 1);
     check('an empty comment is refused', $forge->comment($proj, $i1, $alice, "  \n ") === 'body');
