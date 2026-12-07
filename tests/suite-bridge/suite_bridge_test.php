@@ -409,6 +409,7 @@ namespace {
             [$oh['ok'], $oh['total'], array_column($oh['hosts'], 'host'), array_column($oh['hosts'], 'reason'), array_column($oh['hosts'], 'pages'),
              array_column($oh['hosts'], 'up'), array_column($oh['hosts'], 'last_ok')],
             [true, 3, [$MA, $MB], ['', 'admin-removed'], [4, 0], [true, false], [1700000000, 0]]);
+        eq('onion hosts: the front page title, without markup or control characters', array_column($oh['hosts'], 'title'), ['Market home', '']);
         $op = $suite->onionPages($MA, '', 1);
         eq('onion pages: markup and control characters dropped, an empty row dropped',
             [array_column($op['pages'], 'url'), array_column($op['pages'], 'title')], [['http://' . $MA . '/x'], ['A page']]);

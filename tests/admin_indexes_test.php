@@ -104,5 +104,32 @@ foreach (['en', 'it'] as $lang) {
     check("{$lang}: the views, states and seed statuses are translated", $missing === [], implode(', ', $missing));
 }
 
+echo "[the pagination element]\n";
+$partial = (string) @file_get_contents($v . 'pagination/resources/template/partials/pagination.html');
+check('astrx/pagination ships the partial', str_contains($partial, '{{#has_pagination}}') && str_contains($partial, 'rel="next"')
+    && str_contains($partial, 'aria-current="page"'));
+check('the site maps {{> pagination}} to it and sets its words', str_contains((string) file_get_contents(dirname(__DIR__) . '/src/AstrX/Site/DefaultTemplateContext.php'),
+    "'pagination'   => 'partials/pagination'"));
+check('the package is among the resource roots', str_contains((string) file_get_contents(dirname(__DIR__) . '/src/resources.php'), "vendor/astrx/pagination/resources"));
+foreach ([
+    'news'      => [dirname(__DIR__) . '/resources/template/main.html', '{{#news_pager}}{{> pagination}}{{/news_pager}}'],
+    'comments'  => [$v . 'cms/resources/template/partials/comments.html', '{{#comments_pager}}{{> pagination}}{{/comments_pager}}'],
+    'web index' => [$pages['websearch'][0], '{{#index_pager}}{{> pagination}}{{/index_pager}}'],
+    'engines'   => [$pages['suiteadmin'][0], '{{#list_pager}}{{> pagination}}{{/list_pager}}'],
+] as $what => [$file, $needle]) {
+    check("{$what} pages with it", str_contains((string) file_get_contents($file), $needle));
+}
+foreach (['en', 'it'] as $lang) {
+    $l = require $v . "pagination/resources/lang/{$lang}/Pagination.{$lang}.php";
+    $missing = array_filter(['label', 'first', 'prev', 'next', 'last', 'first_title', 'prev_title', 'next_title', 'last_title'],
+        static fn(string $k): bool => !is_array($l) || !isset($l['pagination.' . $k]));
+    check("{$lang}: its words are translated", $missing === [], implode(', ', $missing));
+}
+require_once $v . 'pagination/Pagination.php';
+$p = \AstrX\Pagination\Pagination::pagerFor(2, 3, static fn(int $n): string => '/x?p=' . $n);
+check('a pager is one item with the links around the page', count($p) === 1 && $p[0]['has_prev'] === true && $p[0]['next_url'] === '/x?p=3'
+    && array_column($p[0]['pages'], 'number') === [1, 2, 3] && $p[0]['pages'][1]['url'] === '');
+check('one page: nothing to show', \AstrX\Pagination\Pagination::pagerFor(1, 1, static fn(int $n): string => '')[0]['has_pagination'] === false);
+
 echo "\n{$PASS} passed, {$FAIL} failed\n";
 exit($FAIL === 0 ? 0 : 1);

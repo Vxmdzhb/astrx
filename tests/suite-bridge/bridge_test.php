@@ -220,6 +220,7 @@ namespace {
         eq('hosts: answered, malformed hosts dropped, case folded, counts clamped',
             [$hs['ok'], $hs['total'], $hs['page'], array_column($hs['hosts'], 'host'), array_column($hs['hosts'], 'pages'), array_column($hs['hosts'], 'last_fetched')],
             [true, 120, 3, ['coast.test', 'b.example'], [12, 0], [1700000000, 0]]);
+        eq('hosts: the front page title, tag-free; none is empty', array_column($hs['hosts'], 'title'), ['Coast & walks', '']);
         $ps = $web->pages('Coast.Test', '', 1);
         eq('pages: markup stripped, a javascript: page gets no link, an empty one is dropped',
             [array_column($ps['pages'], 'title'), array_column($ps['pages'], 'url'), array_column($ps['pages'], 'href')],

@@ -271,6 +271,9 @@ final class DefaultTemplateContext implements TemplateVars
             'follow'       => $page->follow,
             'include'      => $this->buildIncludePath($page),
             'captcha'      => 'partials/captcha',  // partial name — {{> captcha}} resolves to captcha.html
+            // {{#…_pager}}{{> pagination}}{{/…_pager}}: the page links of any list
+            // (astrx/pagination's partial; Pagination::pager() makes the item).
+            'pagination'   => 'partials/pagination',
 
             'website_name' => $this->config->getConfigString('ContentManager', 'website_name', 'AstrX'),
             'title_url'    => $this->config->getConfigString('ContentManager', 'title_url', '/'),
@@ -304,6 +307,12 @@ final class DefaultTemplateContext implements TemplateVars
             'lang_nav'      => '',
             'lang_nav_show' => false,
         ];
+
+        // The pagination partial's words, the same on every list.
+        $this->t->load('Pagination');
+        foreach (['label', 'first', 'prev', 'next', 'last', 'first_title', 'prev_title', 'next_title', 'last_title'] as $w) {
+            $this->vars['pagination_' . $w] = $this->t->t('pagination.' . $w);
+        }
 
         // Cookieless session propagation: expose the current session id so links
         // and forms can carry it when the deployment runs without cookies (Tor
@@ -637,6 +646,8 @@ final class DefaultTemplateContext implements TemplateVars
             $this->vars[$_k] = false;
         }
         $this->vars['comments_pages'] = [];
+        $this->vars['comments_pager'] = [];
+        $this->vars['news_pager'] = [];
 
         $urlRewrite = (bool) $this->config->getConfig('Routing', 'url_rewrite', true);
         $sp = $this->subPageState;
@@ -666,6 +677,7 @@ final class DefaultTemplateContext implements TemplateVars
             foreach ($this->pagination->toTemplateVars($urlForPage, $this->pageWindow) as $k => $v) {
                 $this->vars[$k] = $v;
             }
+            $this->vars['news_pager'] = $this->pagination->pager($urlForPage, $this->pageWindow, $this->t->t('news.older'), 'news_nav');
         }
 
         // ── Comment pagination ────────────────────────────────────────────────
@@ -771,6 +783,7 @@ final class DefaultTemplateContext implements TemplateVars
                 }
             }
 
+            $this->vars['comments_pager']              = Pagination::pagerFor($pageNum, $pageCount, $commentUrlFor, $pageWindow, '', 'comments_nav');
             $this->vars['comments_has_pagination']     = $pageCount > 1;
             $this->vars['comments_pages']              = $pages;
             $this->vars['comments_prev_url']           = $prevUrl;

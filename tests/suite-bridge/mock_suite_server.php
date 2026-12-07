@@ -369,7 +369,7 @@ if ($path === '/api/mirror-sets') {
 $authOk = (isset($_SERVER['HTTP_AUTHORIZATION']) ? $_SERVER['HTTP_AUTHORIZATION'] : '') === 'Bearer mirror-token-0123456789';
 if ($path === '/api/hosts') {
     send_json(['total' => 3, 'page' => 1, 'limit' => 50, 'hosts' => [
-        ['host' => $MA, 'state' => 'active', 'reason' => null, 'pages' => 4, 'errors' => 0, 'up' => true, 'last_ok' => 1700000000.5],
+        ['host' => $MA, 'title' => "Market\x07 <i>home</i>", 'state' => 'active', 'reason' => null, 'pages' => 4, 'errors' => 0, 'up' => true, 'last_ok' => 1700000000.5],
         ['host' => 'evil<script>.onion', 'state' => 'active', 'pages' => 1],
         ['host' => $MB, 'state' => 'blocked', 'reason' => '<b>admin-removed</b>', 'pages' => -1, 'errors' => 2, 'up' => 'yes', 'last_ok' => null],
     ], 'echo' => ($_GET['state'] ?? '') . '|' . ($_GET['sort'] ?? '')]);

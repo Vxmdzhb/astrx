@@ -23,7 +23,7 @@ if ($path === '/healthz') {
 $json = static function (mixed $v): bool { header('Content-Type: application/json'); echo json_encode($v); return true; };
 if ($path === '/api/hosts') {
     return $json(['total' => 120, 'page' => (int) ($_GET['page'] ?? 1), 'limit' => (int) ($_GET['limit'] ?? 50), 'hosts' => [
-        ['host' => 'Coast.Test', 'pages' => 12, 'last_fetched' => 1700000000.7],
+        ['host' => 'Coast.Test', 'title' => '<b>Coast</b> &amp; walks', 'pages' => 12, 'last_fetched' => 1700000000.7],
         ['host' => 'bad host<script>', 'pages' => 1, 'last_fetched' => 0],
         ['host' => 'b.example', 'pages' => -3, 'last_fetched' => 'x'],
         'nonsense',

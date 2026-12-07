@@ -27,6 +27,7 @@ return [
     [__DIR__ . '/../vendor/astrx/image/resources'], // astrx/image
     [__DIR__ . '/../vendor/astrx/mail/resources'], // astrx/mail
     [__DIR__ . '/../vendor/astrx/injector/resources'], // astrx/injector
+    [__DIR__ . '/../vendor/astrx/pagination/resources'], // astrx/pagination
     [__DIR__ . '/../vendor/astrx/cms/resources'], // astrx/cms
     [__DIR__ . '/../vendor/astrx/database/resources'], // astrx/database
 ];
