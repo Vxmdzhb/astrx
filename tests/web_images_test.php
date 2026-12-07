@@ -57,8 +57,18 @@ echo "\n2. The Images tab\n";
 $ws = dirname(__DIR__) . '/vendor/astrx/module-websearch/';
 $ctl = (string) file_get_contents($ws . 'Controller/WebSearchController.php');
 check('Images is a vertical, between News and Files', str_contains($ctl, "VERTICALS = ['web', 'news', 'images', 'files']"));
-check('the policy is asked for only when there are pictures',
-    preg_match("/if \\(\\\$images !== \\[\\]\\) \\{\\s+\\\$this->request->attributes\\(\\)->set\\('csp_remote_images', true\\);/", $ctl) === 1);
+check('pictures go through the image proxy, so no remote picture policy is needed',
+    str_contains($ctl, 'ImageProxy::params($im[\'src\'])') && !str_contains($ctl, "set('csp_remote_images', true)"));
+session_start();
+require_once $ws . 'ImageProxy.php';
+$pp = \AstrX\WebSearch\ImageProxy::params('http://127.0.0.1/x.png');
+check('the proxy refuses a wrong signature', \AstrX\WebSearch\ImageProxy::fetch($pp['img'], str_repeat('0', 32)) === null);
+check('the proxy refuses an inward address even when signed', \AstrX\WebSearch\ImageProxy::fetch($pp['img'], $pp['sig']) === null);
+$pl = \AstrX\WebSearch\ImageProxy::params('file:///etc/passwd');
+check('the proxy refuses anything but http(s)', \AstrX\WebSearch\ImageProxy::fetch($pl['img'], $pl['sig']) === null);
+$src = (string) file_get_contents($ws . 'ImageProxy.php');
+check('no redirects, a size cap, pictures only (never SVG)', str_contains($src, 'CURLOPT_FOLLOWLOCATION  => false') && str_contains($src, 'MAX_BYTES')
+    && !str_contains($src, 'image/svg'));
 $tpl = (string) file_get_contents($ws . 'resources/template/web_search.html');
 check('pictures load lazily, with no referrer', str_contains($tpl, 'loading="lazy" referrerpolicy="no-referrer"'));
 check('captions are escaped, never raw', !str_contains($tpl, '{{{caption}}}') && str_contains($tpl, 'alt="{{caption}}"'));

@@ -10,6 +10,7 @@
 
 	Copyright (c) {{year}}-->
     <title>{{title}} — {{website_name}}</title>
+    {{#has_opensearch}}<link rel="search" type="application/opensearchdescription+xml" href="{{opensearch_url}}" title="{{website_name}}">{{/has_opensearch}}
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
     <meta name="author" content="{{website_name}}">
     <meta name="dcterms.dateCopyrighted" content="{{year}}">
