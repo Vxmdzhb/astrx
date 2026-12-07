@@ -122,4 +122,7 @@ return [
     // Keyword labels
     'WORDING_MAIN_PAGE' => 'Pagina Principale',
     'WORDING_INDEX'     => 'Indice',
+    'WORDING_NOTIFICATIONS' => 'notifications',
+    'WORDING_NOTIFICATIONS.title' => 'Notifiche',
+    'WORDING_NOTIFICATIONS.description' => 'Risposte, menzioni e codici di invito usati.',
 ];

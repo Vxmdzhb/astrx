@@ -51,4 +51,5 @@ return [
     // Admin navbar — transparency editors + safety/retention tools
     'WORDING_ADMIN_RETENTION.label'       => 'Retention',
     'WORDING_ADMIN_PANIC.label'           => 'Panic',
+    'WORDING_NOTIFICATIONS.label' => 'Notifications',
 ];

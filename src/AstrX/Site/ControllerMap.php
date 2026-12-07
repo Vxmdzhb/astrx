@@ -50,6 +50,7 @@ final class ControllerMap
         'user_settings' => \AstrX\User\Controller\UserSettingsController::class,
         'zkp_client'    => \AstrX\User\Controller\ZkpClientController::class,
         'user_invites'  => \AstrX\User\Controller\UserInvitesController::class,
+        'notifications' => \AstrX\User\Controller\NotificationsController::class,
         'report'        => \AstrX\Comment\Controller\ReportController::class,
         // OAuth and OpenID Connect: apps, mail apps, "Sign in with" the site
         'mail_apps'        => \AstrX\OAuth\Controller\MailAppsController::class,

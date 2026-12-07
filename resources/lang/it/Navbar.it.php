@@ -45,4 +45,5 @@ return [
     // Navbar admin — editor trasparenza + strumenti di sicurezza/conservazione
     'WORDING_ADMIN_RETENTION.label'       => 'Conservazione',
     'WORDING_ADMIN_PANIC.label'           => 'Panico',
+    'WORDING_NOTIFICATIONS.label' => 'Notifiche',
 ];

@@ -123,4 +123,7 @@ return [
     // Keyword labels
     'WORDING_MAIN_PAGE' => 'Main Page',
     'WORDING_INDEX'     => 'Index',
+    'WORDING_NOTIFICATIONS' => 'notifications',
+    'WORDING_NOTIFICATIONS.title' => 'Notifications',
+    'WORDING_NOTIFICATIONS.description' => 'Replies, mentions and invite codes used.',
 ];
