@@ -128,3 +128,15 @@ check('address list splits outside quotes', $list === [
 $format = new ReflectionMethod(Mailer::class, 'formatAddressList');
 check('non-ASCII display names are encoded words',
     $format->invoke($mailer, $list) === '"Doe, John" <john@example.test>, <ann@example.test>, =?UTF-8?B?Wm/Dqw==?= <zoe@example.test>');
+
+// A recipient domain that doesn't exist is refused before sending, but only
+// when the resolver answers for the site's own domain.
+$dns = static fn (array $known): Closure => static fn (string $d): bool => in_array($d, $known, true);
+$unknown = static fn (array $known, string ...$lists): string =>
+    AstrX\Webmail\WebmailService::unknownDomain('blackhost.xyz', $dns($known), ...$lists);
+check('a domain with no records is named',
+    $unknown(['blackhost.xyz', 'example.org'], 'a@example.org', 'Mark <marketing@Cock.LIT>', '') === 'cock.lit');
+check('known domains, the own domain, onions and bare names pass',
+    $unknown(['blackhost.xyz', 'example.org'], 'a@example.org, b@blackhost.xyz', 'c@abc.onion', 'd@localhost') === '');
+check('no working resolver refuses nothing',
+    $unknown([], 'marketing@cock.lit') === '');

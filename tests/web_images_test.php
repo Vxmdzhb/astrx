@@ -64,8 +64,27 @@ require_once $ws . 'ImageProxy.php';
 $pp = \AstrX\WebSearch\ImageProxy::params('http://127.0.0.1/x.png');
 check('the proxy refuses a wrong signature', \AstrX\WebSearch\ImageProxy::fetch($pp['img'], str_repeat('0', 32)) === null);
 check('the proxy refuses an inward address even when signed', \AstrX\WebSearch\ImageProxy::fetch($pp['img'], $pp['sig']) === null);
+session_start(); // a fetch lets the session go before it downloads
 $pl = \AstrX\WebSearch\ImageProxy::params('file:///etc/passwd');
 check('the proxy refuses anything but http(s)', \AstrX\WebSearch\ImageProxy::fetch($pl['img'], $pl['sig']) === null);
+// Every fetch slot taken: a quick refusal marked busy, before any download.
+$held = [];
+foreach (range(1, 4) as $i) {
+    $h = fopen(sys_get_temp_dir() . '/astrx-image-proxy.' . $i . '.lock', 'c');
+    flock($h, LOCK_EX);
+    $held[] = $h;
+}
+// In a fresh PHP process: this one has printed, so it can't start a session again.
+$child = '<?php require ' . var_export($ws . 'ImageProxy.php', true) . '; session_save_path(sys_get_temp_dir()); session_start();'
+    . ' $p = \\AstrX\\WebSearch\\ImageProxy::params("http://93.184.215.14/x.png"); $t = microtime(true);'
+    . ' $r = \\AstrX\\WebSearch\\ImageProxy::fetch($p["img"], $p["sig"]);'
+    . ' echo json_encode([$r === null, \\AstrX\\WebSearch\\ImageProxy::$busy, microtime(true) - $t < 0.5]);';
+$childFile = tempnam(sys_get_temp_dir(), 'imgproxy');
+file_put_contents($childFile, $child);
+$out = (string) shell_exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($childFile));
+unlink($childFile);
+check('with every slot busy the proxy answers at once, marked busy', $out === '[true,true,true]');
+foreach ($held as $h) { flock($h, LOCK_UN); fclose($h); }
 $src = (string) file_get_contents($ws . 'ImageProxy.php');
 check('no redirects, a size cap, pictures only (never SVG)', str_contains($src, 'CURLOPT_FOLLOWLOCATION  => false') && str_contains($src, 'MAX_BYTES')
     && !str_contains($src, 'image/svg'));
