@@ -1149,12 +1149,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/Vxmdzhb/module-gitbrowse.git",
-                "reference": "89bb46d25d213143754fdc105e7087cbcc86ebc0"
+                "reference": "1c5d4b5840d7bef1c9fd702b7ce51b51036c5eeb"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Vxmdzhb/module-gitbrowse/zipball/89bb46d25d213143754fdc105e7087cbcc86ebc0",
-                "reference": "89bb46d25d213143754fdc105e7087cbcc86ebc0",
+                "url": "https://api.github.com/repos/Vxmdzhb/module-gitbrowse/zipball/1c5d4b5840d7bef1c9fd702b7ce51b51036c5eeb",
+                "reference": "1c5d4b5840d7bef1c9fd702b7ce51b51036c5eeb",
                 "shasum": ""
             },
             "require": {
@@ -1195,7 +1195,7 @@
                 "source": "https://github.com/Vxmdzhb/module-gitbrowse/tree/main",
                 "issues": "https://github.com/Vxmdzhb/module-gitbrowse/issues"
             },
-            "time": "2026-12-01T07:29:37+00:00"
+            "time": "2026-12-09T19:02:31+00:00"
         },
         {
             "name": "astrx/module-imageboard",
@@ -1648,12 +1648,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/Vxmdzhb/module-webmail.git",
-                "reference": "115491e3c28a9600ba339c7bc00a2eeed0e4fe51"
+                "reference": "dcfddf6e06d0cebfb86dbd7526b607609f28b621"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Vxmdzhb/module-webmail/zipball/115491e3c28a9600ba339c7bc00a2eeed0e4fe51",
-                "reference": "115491e3c28a9600ba339c7bc00a2eeed0e4fe51",
+                "url": "https://api.github.com/repos/Vxmdzhb/module-webmail/zipball/dcfddf6e06d0cebfb86dbd7526b607609f28b621",
+                "reference": "dcfddf6e06d0cebfb86dbd7526b607609f28b621",
                 "shasum": ""
             },
             "require": {
@@ -1696,7 +1696,7 @@
                 "source": "https://github.com/Vxmdzhb/module-webmail/tree/main",
                 "issues": "https://github.com/Vxmdzhb/module-webmail/issues"
             },
-            "time": "2026-12-05T20:46:39+00:00"
+            "time": "2026-12-09T19:02:37+00:00"
         },
         {
             "name": "astrx/module-websearch",
@@ -1704,12 +1704,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/Vxmdzhb/module-websearch.git",
-                "reference": "5b9938513c597717321424a3c31e0038dec0cf59"
+                "reference": "b0102765e2bab2729a600fc0fcf1f526699f2783"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Vxmdzhb/module-websearch/zipball/5b9938513c597717321424a3c31e0038dec0cf59",
-                "reference": "5b9938513c597717321424a3c31e0038dec0cf59",
+                "url": "https://api.github.com/repos/Vxmdzhb/module-websearch/zipball/b0102765e2bab2729a600fc0fcf1f526699f2783",
+                "reference": "b0102765e2bab2729a600fc0fcf1f526699f2783",
                 "shasum": ""
             },
             "require": {
@@ -1750,7 +1750,7 @@
                 "source": "https://github.com/Vxmdzhb/module-websearch/tree/main",
                 "issues": "https://github.com/Vxmdzhb/module-websearch/issues"
             },
-            "time": "2026-12-07T11:53:31+00:00"
+            "time": "2026-12-09T19:02:26+00:00"
         },
         {
             "name": "astrx/pagination",
