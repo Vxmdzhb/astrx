@@ -23,7 +23,8 @@ use AstrX\Page\PageHandler;
  *
  *   1. a hidden page is the themed 404 — except for admins, who see it;
  *   2. module guards: a page owned by a disabled module, or vetoed by an
- *      enabled module's own guard, is the themed 404;
+ *      enabled module's own guard, is the themed 404; so is every admin
+ *      page on a server block that sets ASTRX_ADMIN=off;
  *   3. the entry permission (page tree + the controller's
  *      #[RequiresPermission] + the Admin* naming rule): a visitor without it
  *      is sent to the login page.
@@ -88,7 +89,33 @@ final class PageGate
             }
         }
 
+        // ── Admin pages served elsewhere ──────────────────────────────────────
+        // A server block that sets ASTRX_ADMIN=off (the public onion, when the
+        // admins have an onion of their own) serves no admin page at all: each
+        // is the themed 404 there, whoever asks, so a stolen session or a
+        // guessed password is no use from it.
+        if (self::adminOffHere($_SERVER) && self::requiredPermission(
+            $page,
+            $page->controller ? $this->controllers->classFor($page->fileName) : null,
+        ) === AdminPermission::ACCESS) {
+            http_response_code(HttpStatus::NOT_FOUND->value);
+            $page = $this->errorPage($pageHandler) ?? $page;
+            $this->injector->setClass($page);
+        }
+
         return [$page, $adminViewingHidden];
+    }
+
+    /**
+     * Whether this server block keeps the admin pages out (ASTRX_ADMIN=off).
+     *
+     * @param array<array-key,mixed> $server
+     */
+    public static function adminOffHere(array $server): bool
+    {
+        // nginx's fastcgi_param lands in $_SERVER; a plain environment
+        // variable (php -S, a container) in getenv().
+        return ($server['ASTRX_ADMIN'] ?? getenv('ASTRX_ADMIN')) === 'off';
     }
 
     /** Gate 3: may this visitor enter the page at all? */

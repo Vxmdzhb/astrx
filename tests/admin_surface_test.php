@@ -270,6 +270,12 @@ use AstrX\Admin\AdminPermission;
         array_map(static fn(array $s): string => $s['name'], $rootAdmin),
     );
 
+    // =========================================================================
+    echo "\nAdmin pages kept off a server block (the admins' own onion)\n";
+    check('ASTRX_ADMIN=off from nginx keeps them off', AstrX\Site\PageGate::adminOffHere(['ASTRX_ADMIN' => 'off']));
+    check('any other value, or none, leaves them', !AstrX\Site\PageGate::adminOffHere(['ASTRX_ADMIN' => 'on'])
+        && (getenv('ASTRX_ADMIN') === 'off' || !AstrX\Site\PageGate::adminOffHere([])));
+
     echo "\n{$PASS} passed, {$FAIL} failed\n";
     exit($FAIL === 0 ? 0 : 1);
 }
