@@ -975,12 +975,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/Vxmdzhb/module-chat.git",
-                "reference": "53ec0ee0e3a89ad4d9f592d5464ce3f11bd950f0"
+                "reference": "9f4905d7ba9a25209c6c64ad944b1e6b501b06f4"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Vxmdzhb/module-chat/zipball/53ec0ee0e3a89ad4d9f592d5464ce3f11bd950f0",
-                "reference": "53ec0ee0e3a89ad4d9f592d5464ce3f11bd950f0",
+                "url": "https://api.github.com/repos/Vxmdzhb/module-chat/zipball/9f4905d7ba9a25209c6c64ad944b1e6b501b06f4",
+                "reference": "9f4905d7ba9a25209c6c64ad944b1e6b501b06f4",
                 "shasum": ""
             },
             "require": {
@@ -1028,7 +1028,7 @@
                 "source": "https://github.com/Vxmdzhb/module-chat/tree/main",
                 "issues": "https://github.com/Vxmdzhb/module-chat/issues"
             },
-            "time": "2026-12-10T23:23:16+00:00"
+            "time": "2026-12-11T00:15:07+00:00"
         },
         {
             "name": "astrx/module-content",
@@ -1483,12 +1483,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/Vxmdzhb/module-suiteadmin.git",
-                "reference": "1f45677e318db7402f8a47bdd001c9e3bebdc664"
+                "reference": "1d113ee1b0e9d9e75b7293a809984fd4665b5dcc"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Vxmdzhb/module-suiteadmin/zipball/1f45677e318db7402f8a47bdd001c9e3bebdc664",
-                "reference": "1f45677e318db7402f8a47bdd001c9e3bebdc664",
+                "url": "https://api.github.com/repos/Vxmdzhb/module-suiteadmin/zipball/1d113ee1b0e9d9e75b7293a809984fd4665b5dcc",
+                "reference": "1d113ee1b0e9d9e75b7293a809984fd4665b5dcc",
                 "shasum": ""
             },
             "require": {
@@ -1529,7 +1529,7 @@
                 "source": "https://github.com/Vxmdzhb/module-suiteadmin/tree/main",
                 "issues": "https://github.com/Vxmdzhb/module-suiteadmin/issues"
             },
-            "time": "2026-12-07T06:10:01+00:00"
+            "time": "2026-12-11T00:15:13+00:00"
         },
         {
             "name": "astrx/module-tipline",
