@@ -975,12 +975,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/Vxmdzhb/module-chat.git",
-                "reference": "9f4905d7ba9a25209c6c64ad944b1e6b501b06f4"
+                "reference": "6d1e9acd723485ca01899f5f1103fdef8be302f2"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Vxmdzhb/module-chat/zipball/9f4905d7ba9a25209c6c64ad944b1e6b501b06f4",
-                "reference": "9f4905d7ba9a25209c6c64ad944b1e6b501b06f4",
+                "url": "https://api.github.com/repos/Vxmdzhb/module-chat/zipball/6d1e9acd723485ca01899f5f1103fdef8be302f2",
+                "reference": "6d1e9acd723485ca01899f5f1103fdef8be302f2",
                 "shasum": ""
             },
             "require": {
@@ -1028,7 +1028,7 @@
                 "source": "https://github.com/Vxmdzhb/module-chat/tree/main",
                 "issues": "https://github.com/Vxmdzhb/module-chat/issues"
             },
-            "time": "2026-12-11T00:15:07+00:00"
+            "time": "2026-12-11T00:17:27+00:00"
         },
         {
             "name": "astrx/module-content",
